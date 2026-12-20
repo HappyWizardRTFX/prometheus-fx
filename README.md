@@ -141,7 +141,7 @@ This section is only for contributors who want to edit the Luau source code and 
 
 ## Community & Links
 
-- **Discord:** https://discord.com/invite/Wy9fQHGxYA
+- **Discord:** https://discord.com/invite/CFetBqyBqG
 - **YouTube:** https://www.youtube.com/@HappyWizardRTFX
 - **Release Notes:** [`RELEASE_NOTES.md`](RELEASE_NOTES.md)
 - **License:** [MIT](LICENSE) · Third-party Unicode data notices in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
