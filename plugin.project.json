@@ -1,0 +1,12 @@
+{
+  "name": "PrometheusFX",
+  "tree": {
+    "$className": "Model",
+    "Main": {
+      "$path": "src/plugin",
+      "Shared": { "$path": "src/shared" },
+      "Runtime": { "$path": "src/runtime" },
+      "BuildInfo": { "$path": "build/generated/BuildInfo.luau" }
+    }
+  }
+}

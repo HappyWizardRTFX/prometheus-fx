@@ -1,0 +1,6 @@
+*.rbxm
+*.rbxl
+*.rbxlx
+sourcemap*.json
+.DS_Store
+Thumbs.db

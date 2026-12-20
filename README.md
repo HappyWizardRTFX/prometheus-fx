@@ -1,0 +1,147 @@
+<p align="center">
+  <img src="docs/screenshots/icon.png" alt="Prometheus FX" width="96" height="96">
+</p>
+
+<h1 align="center">Prometheus FX</h1>
+
+<p align="center">
+  <b>A free, open-source particle &amp; VFX editor plugin for Roblox Studio.</b><br>
+  Shape curves, layer streams and bursts, inspect RGBA textures &amp; flipbooks, and edit multi-emitter groups in one docked panel — with your scene in view.
+</p>
+
+<p align="center">
+  <a href="https://github.com/HappyWizardRTFX/prometheus-fx/releases/latest"><img alt="Download PrometheusFX.rbxm" src="https://img.shields.io/badge/Download-PrometheusFX.rbxm-2ea44f?style=for-the-badge&logo=roblox"></a>
+  <a href="https://github.com/HappyWizardRTFX/prometheus-fx/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/HappyWizardRTFX/prometheus-fx?style=for-the-badge&color=f5a623"></a>
+  <a href="docs/AI_REFERENCE.md"><img alt="AI / LLM Docs" src="https://img.shields.io/badge/Docs-AI%20%2F%20LLM%20Reference-38b2ac?style=for-the-badge"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge"></a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/01-curves.png" alt="Prometheus FX Curve Editor showing Size curve, Envelope bounds, template strip and tangent modes" width="100%">
+</p>
+
+---
+
+## Why Prometheus FX
+
+Make a spark flare, hang in the air, then fade. In Roblox Studio, tuning a `ParticleEmitter` usually means juggling tiny popup sequence windows, manual scripts for bursts, and blind texture IDs. **Prometheus FX** brings ideas from more than seven AAA game engines into one fast, customizable Roblox Studio panel:
+
+- **Precision Curves & Envelope (`Size`, `Transparency`, `Squash`).** Author up to 256 weighted cubic Bezier keys with `Smooth`, `Broken`, `Linear`, and `Step` modes, unclipped off-canvas tangent handles, edge-pinned Envelope whiskers, live `1-2-5` Time + Value snap, a middle-mouse Houdini-style Value Ladder, inline math expressions (`*2`, `+0.5`, `^2`), and exact 20-key native `NumberSequence` compilation with live point-count readouts (`Loose`, `Normal`, `Precise`, `Custom`).
+- **Color Gradients & HDR Brightness.** Multi-stop RGB gradients with hard-step guards, Shift/Ctrl multi-stop editing, per-stop **Hue & Saturation memory** when adjusting Brightness through black or white, separate HDR `Brightness` curves, `LightInfluence` / `LightEmission` sliders, categorized presets, and Saved Colors with native `Ctrl+Z`.
+- **Multi-Stream (`1..8`), Multi-Burst (`1..8`) & Randomization.** Layer up to 8 independent Streams and 8 Bursts on a live timeline. Run `Forever`, `Once`, or `Repeat`. Pick **`Fixed`**, **`Between`** (range), or **`Either`** (two exact values with custom `%` odds) for Spawn Rate, Burst Count, and Particle Lifetime — plus `Hold` ("New pick every X s") for dynamic stream pacing.
+- **Texture Inspector, RGBA Channels & Flipbooks.** Zoom and pan textures, preview flipbook grids in motion, test local textures from disk, drag textures straight from Explorer, and inspect individual **R / G / B / A** channels (including a universal inverted-alpha fallback for built-in `.dds` and unowned assets).
+- **Group Editing & Solo Isolation.** Select multiple emitters to preview together (`Emit all`), **Solo** any layer (right-click `Solo all` to clear everything in one step), edit individual tracks inline with right-click, or edit the entire group at once with `DiffMark` indicators, `Go to`, and one-click `Match ★` across Curves, Streams, Bursts, and Textures.
+- **Built for Speed & Customization.** Hold right-click (or left-click) on **New** for the **Radial Ring** or **List** preset menu, press **`Q`** for **Quick Favorites**, toggle 3D particle **Paths** (`P`), reorder tools freely in the left column, rebind mouse & keyboard controls, scale the panel (`70%–200%`), and switch between **Dark** (with custom tint), **Studio**, and **Light** themes.
+
+Free. Open source (MIT). No license keys, telemetry, or subscriptions.
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/03-emitter.png" alt="Prometheus FX Emitter timeline with Streams, Bursts, Repeat modes and Fade out / Vanish"></td>
+    <td width="50%"><img src="docs/screenshots/02-texture.png" alt="Prometheus FX Texture inspector with zoom, flipbook controls, Recent and From Disk"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Emitter Timeline:</b> Layer up to 8 Streams and 8 Bursts with Fixed / Between / Either randomization and live preview.</sub></td>
+    <td align="center"><sub><b>Texture Inspector:</b> Inspect textures at 1:1, preview flipbooks in motion, check RGBA channels, or test local files from disk.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/04-selection.png" alt="Prometheus FX Selection card and Group Edit bar for multiple ParticleEmitters"></td>
+    <td width="50%"><img src="docs/screenshots/05-workspace.png" alt="Prometheus FX docked inside Roblox Studio alongside Explorer, Properties and a live 3D scene"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Group Editing &amp; Solo:</b> Edit every selected emitter together, inspect differences, or Solo one layer instantly.</sub></td>
+    <td align="center"><sub><b>Docked Studio Workspace:</b> Keep your 3D viewport, Explorer, and Properties visible while shaping effects live.</sub></td>
+  </tr>
+</table>
+
+---
+
+## Install (1 File — 10 Seconds)
+
+You only need **one file** (`PrometheusFX.rbxm`). It contains the entire Studio plugin and the bundled `PFX` game runtime (`v30`).
+
+1. Download **`PrometheusFX.rbxm`** from the [**Latest Release**](https://github.com/HappyWizardRTFX/prometheus-fx/releases/latest) *(optionally verify its checksum against `SHA256SUMS.txt`)*.
+2. Open **Roblox Studio** → go to the **Plugins** tab → click **Plugins Folder** *(this opens `%LOCALAPPDATA%\Roblox\Plugins` on Windows or `~/Documents/Roblox/Plugins` on macOS)*.
+3. Drop **`PrometheusFX.rbxm`** into that folder and restart Roblox Studio.
+4. Click **Prometheus FX → Editor** in the **Plugins** tab.
+
+> **Updating later:** close Roblox Studio, replace `PrometheusFX.rbxm` in the Plugins Folder with the newer file, and reopen Studio. Your saved curves, presets, and settings are preserved automatically.
+
+---
+
+## Quick Start
+
+1. **Create an effect:** Click **New** (bottom of the left rail) → choose **Full effect** (`Part + Attachment + ParticleEmitter`), or select any existing `ParticleEmitter` in Explorer.
+2. **Shape curves & color:** Switch between **Size**, **Transparency**, **Squash**, and **Color** tabs. Double-click or `Ctrl+Click` the curve line to add keys, drag handles with `Tangents` enabled, or hold **Middle Mouse Button** over any numeric field to use the Value Ladder.
+3. **Time streams & bursts:** Open the **Emitter** tab, choose **Stream**, **Burst**, or **Both**, add extra Streams or Bursts (`+ Add another`), and click **Emit** or **Loop** to preview live in Studio.
+4. **Play schedules in-game:** If your emitter uses bursts, timed streams, multiple streams, or `Between`/`Either` randomization, open **Emitter → In game (`</>`)** → click **Add script** (this installs the lightweight local `PFX` runtime into `ReplicatedStorage` and `StarterPlayerScripts` — zero remote calls). Set playback to **Automatically** (`PFXAutoPlay` tag) or copy the generated Luau snippet:
+
+```luau
+-- LocalScript (client-side)
+local PFX = require(game:GetService("ReplicatedStorage"):WaitForChild("PFX", 10))
+
+-- Play an emitter or container in place (returns a handle)
+local handle = PFX.play(workspace.MyEffect)
+
+-- Or spawn a template copy at a CFrame / Attachment / BasePart
+local spawned = PFX.spawn(template, CFrame.new(0, 5, 0))
+
+-- Optional stop modes: "Complete" (fade out naturally) or "Kill" (clear immediately)
+handle.stop("Complete")
+```
+
+---
+
+## Default Keyboard & Mouse Controls
+
+Every shortcut and mouse gesture can be customized in **Settings → Keys** and **Settings → Mouse**.
+
+| Action | Default Binding |
+| --- | --- |
+| Open Quick Favorites | `Q` |
+| Fit all / Fit selection | `S` / `Shift+S` |
+| Key modes: Smooth / Broken / Linear / Step | `Shift+Q` / `Shift+W` / `Shift+E` / `Shift+R` |
+| Toggle Tangents / Normalize 0..1 | `Shift+F` / `Shift+N` |
+| Emit selection / Toggle 3D Paths | `/` / `P` |
+| Solo all emitters / Restore emitters | `Ctrl+Alt+S` / `Ctrl+Alt+Shift+S` |
+| Add key on curve / Delete selected keys | `Ctrl+LMB` (or double-click) / `Ctrl+RMB` |
+| Axis lock / Match neighbor height / Temporary Snap | Hold `Shift` / `Alt` / `Ctrl` while dragging |
+| Value Ladder (precision scrub) | Hold `MMB` on any numeric field |
+| Reset numeric field to default | `RMB` on field name |
+| New effect Ring / List menu | `LMB` / Hold `RMB` on **New** (configurable) |
+
+---
+
+## Documentation for AI / LLM Analysis
+
+Want to inspect how every feature works under the hood, fork a subsystem, or feed Prometheus FX to an AI coding assistant (ChatGPT, Claude, Gemini, Cursor, Codex)?
+
+- **[`docs/AI_REFERENCE.md`](docs/AI_REFERENCE.md)** — **Complete Code-Level Technical Reference (AI & Human Handbook).** A compact, single-file engineering spec written directly from the Luau source code: exact math for `Fixed` / `Between` / `Either` spawn rate and Lifetime arbitration, `Hold` slot integration, `Stream 1..8` & `Burst 1..8` scheduling, weighted cubic Bezier compilation, Envelope bounds, `ColorChroma` hue memory, RGBA + Universal Alpha fallback, Group/Solo leases, every Roblox attribute/tag, and a complete source module map.
+- **[`llms.txt`](llms.txt)** — Machine-readable entry index for AI agents and crawlers.
+
+---
+
+## Build from Source (Developers Only)
+
+> **Just want to install the plugin?** You do **not** need Rojo or any build tools — simply download the single ready-to-use **`PrometheusFX.rbxm`** file from the [**Latest Release**](https://github.com/HappyWizardRTFX/prometheus-fx/releases/latest) and drop it into Roblox Studio's **Plugins Folder** (see [Install](#install-1-file--10-seconds)).
+
+This section is only for contributors who want to edit the Luau source code and re-package `.rbxm` locally. Prometheus FX is pure Luau with zero third-party runtime dependencies; you only need [Rojo](https://rojo.space/) (`7.7.1`, pinned in [`rokit.toml`](rokit.toml)):
+
+| Task | Command |
+| --- | --- |
+| Install pinned Rojo via Rokit | `rokit install` |
+| Build the Studio plugin (`PrometheusFX.rbxm`) | `rojo build plugin.project.json -o PrometheusFX.rbxm` |
+| Build standalone `PFX` client runtime (`PFX.rbxm`) | `rojo build runtime.project.json -o PFX.rbxm` |
+
+---
+
+## Community & Links
+
+- **Discord:** https://discord.com/invite/Wy9fQHGxYA
+- **YouTube:** https://www.youtube.com/@HappyWizardRTFX
+- **Release Notes:** [`RELEASE_NOTES.md`](RELEASE_NOTES.md)
+- **License:** [MIT](LICENSE) · Third-party Unicode data notices in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
