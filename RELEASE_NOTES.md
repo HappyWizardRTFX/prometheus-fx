@@ -37,6 +37,6 @@
 - Full Group Edit parity across Curves, Emitter (`Stream 1..8` & `Burst 1..8`), and Texture with `DiffMark` highlights, difference popover, `Go to`, and one-click `Match ★`.
 - Fast **New** menu supporting both **Radial Ring** (4 inner structures + paged outer preset fan) and **List** with unified hold-drag-release, **Quick Favorites (`Q`)**, 3D **Paths** preview, customizable **Left Rail** (`0..7` top/bottom split), rebindable Mouse & Keyboard gestures, **Dark / Studio / Light** themes with custom tint, and **70%–200%** Panel Scale.
 
-## Note on Roblox Creator Store Availability
+## Roblox Creator Store
 
-Roblox's automated Creator Store scanner flagged the initial store submission under an automated false positive (`Misusing Roblox Systems` — likely triggered by embedded Base64/Zstd UI icon masks and local module references in our ~171,000-line codebase). An appeal is in progress; in the meantime, **Prometheus FX 1.0.0** is fully open-source under the MIT license and ready to install in 10 seconds directly from this GitHub Release.
+**Prometheus FX 1.0.0** is now live and free on the official [**Roblox Creator Store**](https://create.roblox.com/store/asset/104544525345678) for 1-click installation in Roblox Studio — or install manually in 10 seconds with the single `PrometheusFX.rbxm` file attached below.

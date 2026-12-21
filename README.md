@@ -10,7 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/HappyWizardRTFX/prometheus-fx/releases/latest"><img alt="Download PrometheusFX.rbxm" src="https://img.shields.io/badge/Download-PrometheusFX.rbxm-2ea44f?style=for-the-badge&logo=roblox"></a>
+  <a href="https://create.roblox.com/store/asset/104544525345678"><img alt="Get on Roblox Creator Store" src="https://img.shields.io/badge/Roblox%20Creator%20Store-Free%20Install-00a2ff?style=for-the-badge&logo=roblox"></a>
+  <a href="https://github.com/HappyWizardRTFX/prometheus-fx/releases/latest"><img alt="Download PrometheusFX.rbxm" src="https://img.shields.io/badge/Download-PrometheusFX.rbxm-2ea44f?style=for-the-badge"></a>
   <a href="https://github.com/HappyWizardRTFX/prometheus-fx/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/HappyWizardRTFX/prometheus-fx?style=for-the-badge&color=f5a623"></a>
   <a href="docs/AI_REFERENCE.md"><img alt="AI / LLM Docs" src="https://img.shields.io/badge/Docs-AI%20%2F%20LLM%20Reference-38b2ac?style=for-the-badge"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge"></a>
@@ -29,7 +30,7 @@ Make a spark flare, hang in the air, then fade. In Roblox Studio, tuning a `Part
 - **Precision Curves & Envelope (`Size`, `Transparency`, `Squash`).** Author up to 256 weighted cubic Bezier keys with `Smooth`, `Broken`, `Linear`, and `Step` modes, unclipped off-canvas tangent handles, edge-pinned Envelope whiskers, live `1-2-5` Time + Value snap, a middle-mouse Houdini-style Value Ladder, inline math expressions (`*2`, `+0.5`, `^2`), and exact 20-key native `NumberSequence` compilation with live point-count readouts (`Loose`, `Normal`, `Precise`, `Custom`).
 - **Color Gradients & HDR Brightness.** Multi-stop RGB gradients with hard-step guards, Shift/Ctrl multi-stop editing, per-stop **Hue & Saturation memory** when adjusting Brightness through black or white, separate HDR `Brightness` curves, `LightInfluence` / `LightEmission` sliders, categorized presets, and Saved Colors with native `Ctrl+Z`.
 - **Multi-Stream (`1..8`), Multi-Burst (`1..8`) & Randomization.** Layer up to 8 independent Streams and 8 Bursts on a live timeline. Run `Forever`, `Once`, or `Repeat`. Pick **`Fixed`**, **`Between`** (range), or **`Either`** (two exact values with custom `%` odds) for Spawn Rate, Burst Count, and Particle Lifetime — plus `Hold` ("New pick every X s") for dynamic stream pacing.
-- **Texture Inspector, RGBA Channels & Flipbooks.** Zoom and pan textures, preview flipbook grids in motion, test local textures from disk, drag textures straight from Explorer, and inspect individual **R / G / B / A** channels (including a universal inverted-alpha fallback for built-in `.dds` and unowned assets).
+- **Texture Inspector, RGBA Channels & Flipbooks.** Zoom and pan textures, preview flipbook grids in motion, paste any Roblox texture ID/URL or test local textures from disk, and inspect individual **R / G / B / A** channels (including a universal inverted-alpha fallback for built-in `.dds` and unowned assets).
 - **Group Editing & Solo Isolation.** Select multiple emitters to preview together (`Emit all`), **Solo** any layer (right-click `Solo all` to clear everything in one step), edit individual tracks inline with right-click, or edit the entire group at once with `DiffMark` indicators, `Go to`, and one-click `Match ★` across Curves, Streams, Bursts, and Textures.
 - **Built for Speed & Customization.** Hold right-click (or left-click) on **New** for the **Radial Ring** or **List** preset menu, press **`Q`** for **Quick Favorites**, toggle 3D particle **Paths** (`P`), reorder tools freely in the left column, rebind mouse & keyboard controls, scale the panel (`70%–200%`), and switch between **Dark** (with custom tint), **Studio**, and **Light** themes.
 
@@ -60,7 +61,14 @@ Free. Open source (MIT). No license keys, telemetry, or subscriptions.
 
 ---
 
-## Install (1 File — 10 Seconds)
+## Install
+
+### Option 1 — Roblox Creator Store (1 Click, Recommended)
+
+1. Open [**Prometheus FX on the Roblox Creator Store**](https://create.roblox.com/store/asset/104544525345678) and click **Get Plugin** (Free).
+2. Open **Roblox Studio** → **Plugins** tab → click **Prometheus FX → Editor**.
+
+### Option 2 — Manual 1-File Install (`PrometheusFX.rbxm`, 10 Seconds)
 
 You only need **one file** (`PrometheusFX.rbxm`). It contains the entire Studio plugin and the bundled `PFX` game runtime (`v30`).
 
@@ -69,7 +77,7 @@ You only need **one file** (`PrometheusFX.rbxm`). It contains the entire Studio 
 3. Drop **`PrometheusFX.rbxm`** into that folder and restart Roblox Studio.
 4. Click **Prometheus FX → Editor** in the **Plugins** tab.
 
-> **Updating later:** close Roblox Studio, replace `PrometheusFX.rbxm` in the Plugins Folder with the newer file, and reopen Studio. Your saved curves, presets, and settings are preserved automatically.
+> **Updating later:** if installed from the Creator Store, updates arrive automatically in Studio's **Manage Plugins**. For manual installs, close Roblox Studio, replace `PrometheusFX.rbxm` in the Plugins Folder, and reopen Studio. Your saved curves, presets, and settings are preserved automatically.
 
 ---
 
@@ -127,7 +135,7 @@ Want to inspect how every feature works under the hood, fork a subsystem, or fee
 
 ## Build from Source (Developers Only)
 
-> **Just want to install the plugin?** You do **not** need Rojo or any build tools — simply download the single ready-to-use **`PrometheusFX.rbxm`** file from the [**Latest Release**](https://github.com/HappyWizardRTFX/prometheus-fx/releases/latest) and drop it into Roblox Studio's **Plugins Folder** (see [Install](#install-1-file--10-seconds)).
+> **Just want to install the plugin?** You do **not** need Rojo or any build tools — install it in 1 click from the [**Roblox Creator Store**](https://create.roblox.com/store/asset/104544525345678) or download **`PrometheusFX.rbxm`** from the [**Latest Release**](https://github.com/HappyWizardRTFX/prometheus-fx/releases/latest) (see [Install](#install)).
 
 This section is only for contributors who want to edit the Luau source code and re-package `.rbxm` locally. Prometheus FX is pure Luau with zero third-party runtime dependencies; you only need [Rojo](https://rojo.space/) (`7.7.1`, pinned in [`rokit.toml`](rokit.toml)):
 
@@ -141,6 +149,8 @@ This section is only for contributors who want to edit the Luau source code and 
 
 ## Community & Links
 
+- **Roblox Creator Store:** https://create.roblox.com/store/asset/104544525345678
+- **Full Tour Video:** https://youtu.be/ERHXZRmzxL8
 - **Discord:** https://discord.com/invite/CFetBqyBqG
 - **YouTube:** https://www.youtube.com/@HappyWizardRTFX
 - **Release Notes:** [`RELEASE_NOTES.md`](RELEASE_NOTES.md)
