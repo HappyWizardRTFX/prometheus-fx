@@ -252,7 +252,11 @@ function Field.new(
 			message(warning or "Enter a valid range.")
 			return false
 		end
-		local ok = apply(Model.between(bounds.min, bounds.max))
+		local ok = apply(
+			if v.kind == "Either"
+				then { kind = "Either", a = bounds.min, b = bounds.max, pick = v.pick }
+				else Model.between(bounds.min, bounds.max)
+		)
 		if ok and warning then
 			message(warning)
 		end

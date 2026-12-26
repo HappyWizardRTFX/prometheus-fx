@@ -79,6 +79,7 @@ return table.freeze({
 	}),
 	timing = table.freeze({
 		tooltipDelay = 0.9,
+		tooltipAutoHide = 7,
 		toast = 4,
 		wheelCommitIdle = 0.6,
 		wheelBadgeHide = 0.8,

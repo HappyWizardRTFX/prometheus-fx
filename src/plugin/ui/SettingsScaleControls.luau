@@ -9,6 +9,7 @@ local Sizes = require(script.Parent.Parent.editor.PopupSizes)
 local Preferences = require(script.Parent.Parent.editor.Preferences)
 local Scale = require(script.Parent.PopupScale)
 local PanelScale = require(script.Parent.PanelScale)
+local Tokens = require(script.Parent.DesignTokens)
 local TextService = game:GetService("TextService")
 local Controls = {}
 function Controls.new(
@@ -32,10 +33,25 @@ function Controls.new(
 		})
 	end
 	local bigger, smaller = button("Bigger", -116), button("Smaller", -86)
+	-- Concept 1: the Search loupe sits left of the size controls with a thin divider.
+	local search = button("Search", -151)
+	search.BackgroundTransparency = 0.28
+	Gui.paint(search, "BackgroundColor3", Gui.tint("buttonFill", Gui.colors.button))
+	Gui.stroke(search, Gui.tint("chipStroke", Tokens.colors.chipStroke))
+	search:SetAttribute("PFXCompactHint", true)
+	local divider = Gui.frame(frame, {
+		Name = "SearchDivider",
+		Position = UDim2.new(1, -121, 0, 13),
+		Size = UDim2.fromOffset(1, 14),
+		BackgroundColor3 = Gui.tint("divider", Tokens.colors.divider),
+		Interactable = false,
+		ZIndex = 97,
+	})
+	local searching = false
 	local toast = Gui.frame(frame, {
 		Name = "SizeNotice",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -120, 0, 6),
+		Position = UDim2.new(1, -155, 0, 6),
 		Size = UDim2.fromOffset(166, 28),
 		BackgroundColor3 = Gui.tint("panel", Gui.colors.panel),
 		Interactable = false,
@@ -57,9 +73,18 @@ function Controls.new(
 	local noticeReset = false
 	local function showNotice(visible: boolean)
 		if headerMove then
-			headerMove.Size = UDim2.new(1, -123 - (if visible then toast.Size.X.Offset + 4 else 0), 0, 30)
+			headerMove.Size = if searching
+				then UDim2.fromOffset(23, 30)
+				else UDim2.new(1, -158 - (if visible then toast.Size.X.Offset + 4 else 0), 0, 30)
 		end
-		toast.Visible = visible
+		toast.Visible = visible and not searching
+	end
+	local function setSearching(on: boolean)
+		searching = on
+		for _, object: GuiObject in { bigger :: GuiObject, smaller, search, divider } do
+			object.Visible = not on
+		end
+		showNotice(false)
 	end
 	local function updateCaption()
 		local requested = Sizes.normalize(prefs.settingsScale)
@@ -81,6 +106,7 @@ function Controls.new(
 		[bigger] = Icons.mount(bigger, "TextBigger", Gui.colors.text, 16),
 		[smaller] = Icons.mount(smaller, "TextSmaller", Gui.colors.text, 16),
 	}
+	local searchIcon = Icons.mount(search, "Search", Gui.colors.text, 15)
 	local function control(held: boolean)
 		for _, child in frame:GetChildren() do
 			if child:IsA("ScrollingFrame") then
@@ -107,6 +133,8 @@ function Controls.new(
 					.. "% · Right-click: reset"
 			)
 		end
+		local searchPixels = math.round((if applied > 1.15 then 30 else 15) / applied)
+		searchIcon.Size = UDim2.fromOffset(searchPixels, searchPixels)
 		local checkPixels = math.round(14 / applied)
 		check.Size = UDim2.fromOffset(checkPixels, checkPixels)
 		if toast.Visible then
@@ -224,6 +252,9 @@ function Controls.new(
 	return {
 		bigger = bigger,
 		smaller = smaller,
+		search = search,
+		searchDivider = divider,
+		setSearching = setSearching,
 		toast = toast,
 		check = check,
 		change = change,

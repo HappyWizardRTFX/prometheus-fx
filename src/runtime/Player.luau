@@ -515,6 +515,70 @@ function Player.play(
 	self:_settle()
 	return handle
 end
+local function sameValueV2(a: Schema.Value, b: Schema.Value): boolean
+	if a.kind ~= b.kind then
+		return false
+	end
+	if a.kind == "Fixed" and b.kind == "Fixed" then
+		return a.a == b.a
+	elseif a.kind == "Between" and b.kind == "Between" then
+		return a.min == b.min and a.max == b.max
+	elseif a.kind == "Either" and b.kind == "Either" then
+		return a.a == b.a and a.b == b.b and a.pick == b.pick
+	end
+	return false
+end
+local function sameStreamV2(a: Schema.Stream?, b: Schema.Stream?): boolean
+	if (a == nil) ~= (b == nil) then
+		return false
+	end
+	if not a or not b then
+		return true
+	end
+	return a.mode == b.mode
+		and a.hold == b.hold
+		and a.forTime == b.forTime
+		and a.times == b.times
+		and (a.endless == true) == (b.endless == true)
+		and a.on == b.on
+		and a.pause == b.pause
+		and a.start == b.start
+		and sameValueV2(a.rate, b.rate)
+end
+local function sameTracksV2(a: Schema.ConfigV2, b: Schema.ConfigV2): boolean
+	if a.onFinish ~= b.onFinish or a.vanishAt ~= b.vanishAt or not sameStreamV2(a.stream, b.stream) then
+		return false
+	end
+	local moreA, moreB = a.moreStreams, b.moreStreams
+	local countA = if moreA then #moreA else 0
+	local countB = if moreB then #moreB else 0
+	if countA ~= countB then
+		return false
+	end
+	if moreA and moreB then
+		for i = 1, countA do
+			if not sameStreamV2(moreA[i], moreB[i]) then
+				return false
+			end
+		end
+	end
+	if #a.bursts ~= #b.bursts then
+		return false
+	end
+	for i = 1, #a.bursts do
+		local ba, bb = a.bursts[i], b.bursts[i]
+		if
+			ba.mode ~= bb.mode
+			or ba.times ~= bb.times
+			or ba.every ~= bb.every
+			or ba.start ~= bb.start
+			or not sameValueV2(ba.count, bb.count)
+		then
+			return false
+		end
+	end
+	return true
+end
 -- Apply a live edit to a playing v2 run without restarting it. Returns false
 -- when the edit needs a different native lease, so the caller restarts.
 function Player.reconfigure(self: Player, emitter: ParticleEmitter, config: Schema.PlaybackConfig): boolean
@@ -531,7 +595,45 @@ function Player.reconfigure(self: Player, emitter: ParticleEmitter, config: Sche
 	then
 		return false
 	end
-	Schedule.reconfigureV2(track, nextConfig)
+	local oldLife = track.config.lifeEither
+	local nextLife = nextConfig.lifeEither
+	if sameTracksV2(track.config, nextConfig) then
+		track.config = Schema.copyV2(nextConfig)
+	else
+		Schedule.reconfigureV2(track, nextConfig)
+	end
+	if
+		oldLife ~= nil
+		and nextLife ~= nil
+		and (oldLife.a ~= nextLife.a or oldLife.b ~= nextLife.b or oldLife.pick ~= nextLife.pick)
+	then
+		run.lifeMix = {
+			frame = FrameClock.frame,
+			weight = 0,
+			a = 0,
+			forcedA = 0,
+			forcedB = 0,
+			maximum = 0,
+			rate = 0,
+			scale = emitter.TimeScale,
+			value = nil,
+			forced = false,
+		}
+		run.lifeSampleEpoch = -1
+		run.lifeSample = nil
+		local pending = run.lifePending
+		if pending and run.life then
+			local newA, newB = NumberRange.new(nextLife.a), NumberRange.new(nextLife.b)
+			local firstEvent = pending.events[1]
+			local side = if firstEvent then firstEvent.side else nil
+			local remapped = if side == "a"
+				then newA
+				elseif side == "b" then newB
+				elseif pending.value == NumberRange.new(oldLife.a) then newA
+				else newB
+			pending.value = remapped
+		end
+	end
 	run.manualStream = manualRate(nextConfig)
 	if run.manualStream and run.native and (run.native.active or run.native.requested ~= 0) then
 		pcall(RateLease.update, run.native, 0, false)

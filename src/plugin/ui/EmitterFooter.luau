@@ -10,6 +10,7 @@ local Action = require(script.Parent.ActionLease)
 local Timing = require(script.Parent.Parent.studio.SpawnTiming)
 local Format = require(script.Parent.Parent.editor.NumberFormat)
 local T = require(script.Parent.DesignTokens).colors
+local Tooltip = require(script.Parent.Tooltip)
 local Model = require(script.Parent.Parent.studio.SpawnModel)
 local Footer = {}
 local TextService = game:GetService("TextService")
@@ -88,6 +89,13 @@ function Footer.new(
 			TextSize = 12,
 		})
 		buttons[mode], strokes[mode] = b, Gui.stroke(b, Gui.tint("selStroke", T.selStroke, nil, true))
+		Tooltip.attach(
+			b,
+			if mode == "Kill"
+				then "Vanish — Clear all remaining particles right away when the effect ends."
+				else "Fade out — Let living particles finish naturally when the effect ends.",
+			scope
+		)
 		actions[mode] = Action.bind(b, scope, input, function()
 			return Context.read(binding, "finish")
 		end, function()

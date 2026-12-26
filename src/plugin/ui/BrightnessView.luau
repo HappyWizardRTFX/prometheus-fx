@@ -355,7 +355,8 @@ function View.new(
 				lastMode, lastTarget, lastTextInk, lastMutedInk = brightness, hasTarget, textInk, mutedInk
 				for id, button in toggles do
 					local selected = (id == "Brightness") == brightness
-					button.Active, button.Interactable = hasTarget, hasTarget
+					button.Active, button.Interactable = hasTarget, true
+					button:SetAttribute("Disabled", not hasTarget)
 					Gui.paint(
 						button,
 						"BackgroundColor3",

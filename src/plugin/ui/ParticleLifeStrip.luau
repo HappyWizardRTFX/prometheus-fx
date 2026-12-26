@@ -375,7 +375,8 @@ function Strip.new(
 			then Samples.combine(source, property, width, inputs, native, bounds)
 			else nil
 		empty.Visible = not model or model.error ~= nil
-		empty.Text = if not model then "Select an emitter" else model.error or "Size is zero"
+		-- With no emitter the graph's own empty state already says "Select an emitter".
+		empty.Text = if not model then "" else model.error or "Size is zero"
 		local textured = textureEnabled and texture.state() == "Loaded"
 		local schematic = not textureEnabled or texture.state() == "Fallback" or texture.state() == "Off"
 		local brightness = if source and property == "Brightness" then source.channels.value else nil

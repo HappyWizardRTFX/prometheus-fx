@@ -197,9 +197,10 @@ function View.new(
 	image.ZIndex = 2
 	image.Parent = canvas
 	local bounds = Bounds.new(canvas, image, scope)
-	local empty = EmptyField.new(canvas)
+	local empty = EmptyField.new(canvas, { variant = "Texture" })
+	local preferBlack = false
 	local status = Gui.label(root, {
-		Text = "Select an emitter",
+		Text = "",
 		Position = UDim2.new(0, 12, 1, -78),
 		Size = UDim2.new(1, -24, 0, 40),
 		TextSize = 10,
@@ -1703,8 +1704,9 @@ function View.new(
 		{ Name = "Settings", Position = UDim2.new(1, -38, 0, 8), Size = UDim2.fromOffset(26, 26) }
 	)
 	Icons.mount(settings, "Settings", Gui.colors.muted)
+	settings:SetAttribute("PFXLongHintDelay", true)
 	if hint then
-		hint(settings, "Settings")
+		hint(settings, "Settings — Change how the editor looks and works.")
 	end
 	settings.Visible = openSettings ~= nil
 	scope:track(settings.Activated:Connect(function()
@@ -1713,14 +1715,23 @@ function View.new(
 		end
 	end))
 	Registry.tag(settings, "OpenSettings")
+	local function syncBackground()
+		checker.Visible = empty.Visible or not preferBlack
+		checkerOn.Visible, checkerOff.Visible = not preferBlack, preferBlack
+		background:SetAttribute(
+			"Hint",
+			if preferBlack
+				then "Background: dark — Switch back to the checkerboard behind the texture."
+				else "Background: checker — Switch to a dark background behind the texture."
+		)
+	end
 	local function setBlack(black: boolean)
-		checker.Visible = not black
-		checkerOn.Visible, checkerOff.Visible = not black, black
+		preferBlack = black
+		syncBackground()
 		place()
-		background:SetAttribute("Hint", if black then "Background: dark" else "Background: checker")
 	end
 	if hint then
-		hint(background, "Background: checker")
+		hint(background, "Background: checker — Switch to a dark background behind the texture.")
 	end
 	Registry.control(
 		background,
@@ -1730,7 +1741,7 @@ function View.new(
 		"Texture",
 		"CheckerOn",
 		function()
-			setBlack(checker.Visible)
+			setBlack(not preferBlack)
 		end
 	)
 	local registry = Registry.of(diskCaption)
@@ -1738,7 +1749,7 @@ function View.new(
 		registry:exclude(diskCaption, "FROM DISK", "Label")
 	end
 	scope:track(background.Activated:Connect(function()
-		setBlack(checker.Visible)
+		setBlack(not preferBlack)
 	end))
 	scope:track(canvas:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		place(true)
@@ -2031,6 +2042,7 @@ function View.new(
 		empty.Visible = not entry
 			and previewRecentId == nil
 			and (not target or not target:IsDescendantOf(game))
+		syncBackground()
 		local anyCopy, matching = imports.selectionPreview(entry)
 		local copy = anyCopy and matching and previewRecentId == nil
 		local uploaded = entry ~= nil and entry.assetId ~= nil

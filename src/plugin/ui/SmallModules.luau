@@ -1,4 +1,5 @@
 --!strict
+local DesignTokens = require(script.Parent.DesignTokens)
 local Gui = require(script.Parent.Gui)
 local Icons = require(script.Parent.Icons)
 local IconImage = require(script.Parent.IconImage)
@@ -8,8 +9,18 @@ local Scope = require(script.Parent.Scope)
 local Rail = require(script.Parent.Parent.editor.RailLayout)
 local Registry = require(script.Parent.Parent.editor.CommandRegistry)
 local Theme = require(script.Parent.ThemeRegistry)
+local Tooltip = require(script.Parent.Tooltip)
 
 local Modules = {}
+local rowHints: { [string]: string } = {
+	Curves = "Curves — Shape how particles change over their life.",
+	Emitter = "Emitter — Control how fast and when particles spawn.",
+	Texture = "Texture — Pick the picture or flipbook each particle uses.",
+	Solo = "Solo — Hide other effects so you can see this one.",
+	Select = "Select — Pick emitters in Explorer quickly.",
+	Paths = "Paths — Show guide lines where particles fly.",
+	New = "New — Create a ready-made particle effect.",
+}
 local glyphs = {
 	Curves = "Curves",
 	Emitter = "Emitter",
@@ -50,7 +61,11 @@ function Modules.new(
 		ZIndex = 5,
 	})
 	Gui.corner(button, 6)
-	button:SetAttribute("Hint", "Modules: Curves, Emitter, Texture, Solo, Select, Paths, New")
+	Tooltip.attach(
+		button,
+		"Switch view — Open Curves, Emitter, Texture, Solo, Select, Paths or New.",
+		scope
+	)
 	local registry = Registry.of(button)
 	if registry then
 		registry:exclude(button, "Modules", "Helper")
@@ -117,6 +132,7 @@ function Modules.new(
 			stroke = Gui.stroke(row, Gui.tint("selectedStroke", Gui.colors.accent)),
 			icon = icon,
 		}
+		Tooltip.attach(row, rowHints[name] or name, scope)
 		scope:track(row.Activated:Connect(function(event)
 			if not menu.Visible or (event and input:pressConsumed(event)) then
 				return
@@ -131,7 +147,13 @@ function Modules.new(
 			end
 		end))
 	end
-	local function layout(active: boolean, module: string, order: Rail.State, solo: boolean)
+	local function layout(
+		active: boolean,
+		module: string,
+		order: Rail.State,
+		solo: boolean,
+		pathsOn: boolean?
+	)
 		top.Visible = active
 		if not active then
 			close()
@@ -148,17 +170,18 @@ function Modules.new(
 				row.view.Position = UDim2.fromOffset(3, 3 + n * 18)
 				n += 1
 				local selected = name == module
+				local toggled = (name == "Paths" and pathsOn == true) or (name == "Solo" and solo)
 				Gui.paint(
 					row.view,
 					"BackgroundColor3",
-					if selected then Theme.highlight(row.view) else Gui.tint("buttonFill", Gui.colors.button)
+					if selected
+						then Theme.highlight(row.view)
+						elseif toggled then Gui.tint("selection", DesignTokens.colors.selFill)
+						else Gui.tint("buttonFill", Gui.colors.button)
 				)
-				row.view.BackgroundTransparency = if selected then 0.8 else 1
+				row.view.BackgroundTransparency = if selected then 0.8 elseif toggled then 0 else 1
 				row.stroke.Enabled = selected
-				Icons.color(
-					row.icon,
-					if selected or (name == "Solo" and solo) then Gui.colors.accent else Gui.colors.muted
-				)
+				Icons.color(row.icon, if selected or toggled then Gui.colors.accent else Gui.colors.muted)
 			end
 		end
 		local content, available = n * 18 + 6, math.max(0, Scale.logicalSize(host).Y - 35)

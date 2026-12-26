@@ -4,6 +4,7 @@ local Icons = require(script.Parent.Icons)
 local Scale = require(script.Parent.PanelScale)
 local Scope = require(script.Parent.Scope)
 local Input = require(script.Parent.InputAdapter)
+local Tooltip = require(script.Parent.Tooltip)
 local Layout = require(script.Parent.Parent.editor.RailLayout)
 
 local Menu = {}
@@ -135,6 +136,11 @@ function Menu.new(
 		local mark = Icons.mount(row, "Check", Gui.colors.accent, 16)
 		mark.AnchorPoint, mark.Position = Vector2.new(1, 0.5), UDim2.new(1, -8, 0.5, 0)
 		rows[index], marks[index] = row, mark
+		Tooltip.attach(
+			row,
+			"Left-bar button — Click to show or hide it · Drag up or down to change the order.",
+			scope
+		)
 	end
 	Gui.frame(scroll, {
 		Position = UDim2.fromOffset(8, 211),
@@ -154,6 +160,11 @@ function Menu.new(
 	})
 	caption(reset, "Restore default column", 14, 40)
 	mount(reset, "ResetBinding")
+	Tooltip.attach(
+		reset,
+		"Restore default column — Put all left-bar buttons back in their original order.",
+		scope
+	)
 	local function press(event: InputObject): boolean
 		if not shield.Visible or not input:inside(scroll) then
 			return false

@@ -32,7 +32,7 @@ Make a spark flare, hang in the air, then fade. In Roblox Studio, tuning a `Part
 - **Multi-Stream (`1..8`), Multi-Burst (`1..8`) & Randomization.** Layer up to 8 independent Streams and 8 Bursts on a live timeline. Run `Forever`, `Once`, or `Repeat`. Pick **`Fixed`**, **`Between`** (range), or **`Either`** (two exact values with custom `%` odds) for Spawn Rate, Burst Count, and Particle Lifetime — plus `Hold` ("New pick every X s") for dynamic stream pacing.
 - **Texture Inspector, RGBA Channels & Flipbooks.** Zoom and pan textures, preview flipbook grids in motion, paste any Roblox texture ID/URL or test local textures from disk, and inspect individual **R / G / B / A** channels (including a universal inverted-alpha fallback for built-in `.dds` and unowned assets).
 - **Group Editing & Solo Isolation.** Select multiple emitters to preview together (`Emit all`), **Solo** any layer (right-click `Solo all` to clear everything in one step), edit individual tracks inline with right-click, or edit the entire group at once with `DiffMark` indicators, `Go to`, and one-click `Match ★` across Curves, Streams, Bursts, and Textures.
-- **Built for Speed & Customization.** Hold right-click (or left-click) on **New** for the **Radial Ring** or **List** preset menu, press **`Q`** for **Quick Favorites**, toggle 3D particle **Paths** (`P`), reorder tools freely in the left column, rebind mouse & keyboard controls, scale the panel (`70%–200%`), and switch between **Dark** (with custom tint), **Studio**, and **Light** themes.
+- **Built for Speed & Customization.** Search every setting from anywhere with **Settings Global Search** (`Ctrl+F` or the header search icon) with live inline editing and keybind recording; hold right-click (or left-click) on **New** for the **Radial Ring** or **List** preset menu; press **`Q`** for **Quick Favorites**; toggle 3D particle **Paths** (`P`); reorder tools freely in the left column; rebind mouse & keyboard controls; scale the panel (`70%–200%`); and switch between **Dark** (with custom tint), **Studio**, and **Light** themes. Clear plain-English tooltips and theme-reactive empty states keep every tool easy to learn.
 
 Free. Open source (MIT). No license keys, telemetry, or subscriptions.
 
@@ -70,7 +70,7 @@ Free. Open source (MIT). No license keys, telemetry, or subscriptions.
 
 ### Option 2 — Manual 1-File Install (`PrometheusFX.rbxm`, 10 Seconds)
 
-You only need **one file** (`PrometheusFX.rbxm`). It contains the entire Studio plugin and the bundled `PFX` game runtime (`v30`).
+You only need **one file** (`PrometheusFX.rbxm` or `PrometheusFX-1.1.0.rbxm`). It contains the entire Studio plugin and the bundled `PFX` game runtime (`v32`).
 
 1. Download **`PrometheusFX.rbxm`** from the [**Latest Release**](https://github.com/HappyWizardRTFX/prometheus-fx/releases/latest) *(optionally verify its checksum against `SHA256SUMS.txt`)*.
 2. Open **Roblox Studio** → go to the **Plugins** tab → click **Plugins Folder** *(this opens `%LOCALAPPDATA%\Roblox\Plugins` on Windows or `~/Documents/Roblox/Plugins` on macOS)*.

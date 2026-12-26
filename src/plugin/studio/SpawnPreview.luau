@@ -77,6 +77,7 @@ export type Preview = typeof(setmetatable(
 		pausedReplay: boolean?,
 		group: boolean,
 		controlled: boolean,
+		playableStream: boolean,
 		closed: boolean,
 		clock: number,
 		repeatAt: number?,
@@ -161,6 +162,7 @@ function Preview.new(options: Player.Options?, readConfig: ConfigReader?, ports:
 		resumeFrame = false,
 		group = false,
 		controlled = false,
+		playableStream = false,
 		closed = false,
 		clock = 0,
 		repeatAt = nil,
@@ -641,6 +643,8 @@ function Preview.liveEdit(self: Preview, source: ParticleEmitter?)
 	end
 end
 
+local hasPlayableStream: (Preview, ParticleEmitter) -> boolean
+
 -- An endless Emit has no later cycle for an edit. Finite runs always finish.
 function Preview._followEndless(
 	self: Preview,
@@ -652,11 +656,16 @@ function Preview._followEndless(
 	end
 	local gone: { [ParticleEmitter]: boolean }, fresh: { [ParticleEmitter]: boolean } = {}, {}
 	for _, member in owner.session.members do
-		if edited[member.source] and member.forever and not member.retired then
+		if edited[member.source] and not member.retired then
 			local info = self:inspect(member.source)
-			if not info.config or not info.canEmit then
-				gone[member.source] = true
-			elseif not sameValue(info.config, member.config) then
+			if member.forever then
+				if not info.config or not info.canEmit then
+					gone[member.source] = true
+				elseif not sameValue(info.config, member.config) then
+					fresh[member.source] = true
+				end
+			elseif info.forever and info.config and hasPlayableStream(self, member.source) then
+				-- Switched from a draining finite run (e.g. Burst) back to an endless Stream.
 				fresh[member.source] = true
 			end
 		end
@@ -1106,6 +1115,46 @@ function Preview.setEditFocused(self: Preview, focused: boolean)
 	end
 end
 
+local function streamReachesPositiveRate(stream: Schema.Stream, cutoff: number?): boolean
+	if cutoff ~= nil and stream.start >= cutoff then
+		return false
+	end
+	if stream.mode == "Once" and stream.forTime <= 0 then
+		return false
+	end
+	if stream.mode == "Repeat" and (stream.on <= 0 or (stream.endless ~= true and stream.times <= 0)) then
+		return false
+	end
+	local rate = stream.rate
+	if rate.kind == "Fixed" then
+		return rate.a > 0
+	elseif rate.kind == "Between" then
+		return math.max(rate.min, rate.max) > 0
+	end
+	return (rate.a > 0 and rate.pick > 0) or (rate.b > 0 and rate.pick < 100)
+end
+hasPlayableStream = function(self: Preview, source: ParticleEmitter): boolean
+	if self.ports.muted and self.ports.muted(source) then
+		return false
+	end
+	local raw = self.readConfig(source)
+	if not raw or raw.version ~= Schema.version then
+		return false
+	end
+	local config = raw :: Schema.ConfigV2
+	local cutoff = if config.onFinish == "Kill" then config.vanishAt else nil
+	if config.stream and streamReachesPositiveRate(config.stream, cutoff) then
+		return true
+	end
+	if config.moreStreams then
+		for _, extra in config.moreStreams do
+			if streamReachesPositiveRate(extra, cutoff) then
+				return true
+			end
+		end
+	end
+	return false
+end
 function Preview.update(
 	self: Preview,
 	target: ParticleEmitter?,
@@ -1158,25 +1207,37 @@ function Preview.update(
 	end
 	self.revision = revision
 	local wasControlled = self.controlled
+	local wasPlayableStream = self.playableStream
 	if changed or edited then
 		self.controlled = target ~= nil and self.readConfig(target) ~= nil
+		self.playableStream = target ~= nil and hasPlayableStream(self, target)
 	end
+	local becameControlled = not wasControlled and self.controlled
+	local becamePlayableStream = not changed
+		and not wasPlayableStream
+		and self.playableStream
+		and not self.suspended
 	if
 		edited
 		and not changed
 		and target
 		and visible
 		and not running
-		and not wasControlled
-		and self.controlled
+		and (becameControlled or becamePlayableStream)
 		and self:_owner(target) == nil
 		and (target.Enabled or (target:HasTag(Schema.durationTag) and target:HasTag(Schema.tag)))
 	then
-		-- Roblox was emitting this stream; the edit handed it to a PFX schedule
-		-- with Rate 0 (or TimedStream Enabled=false with PFXAutoPlay). Keep particles on screen.
+		-- Roblox was emitting this stream (or an already-controlled 0-rate stream just
+		-- gained a reachable non-zero branch). Keep particles on screen.
 		local source = target
 		task.defer(function()
-			if not self.closed and self.target == source and self:_owner(source) == nil then
+			if
+				not self.closed
+				and not self.suspended
+				and self.target == source
+				and self:_owner(source) == nil
+				and (becameControlled or hasPlayableStream(self, source))
+			then
 				self:emitExplicit({ source }, "Panel", "Single")
 			end
 		end)

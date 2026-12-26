@@ -10,6 +10,7 @@ local Arithmetic = require(script.Parent.Parent.editor.Arithmetic)
 local Draft = require(script.Parent.TextDraft)
 local Palette = require(script.Parent.SavedColorPalette)
 local PopupResize = require(script.Parent.PopupResize)
+local Tooltip = require(script.Parent.Tooltip)
 local Picker = {}
 export type RectanglePort = {
 	read: () -> (Vector2, Vector2),
@@ -189,6 +190,7 @@ function Picker.new(
 		ZIndex = 82,
 	})
 	swatch:SetAttribute("PFXUserColor", true)
+	Tooltip.attach(swatch, "New color — Drag onto a Saved colors slot below to save it.", scope)
 	sv:SetAttribute("PFXUserColor", true)
 	hueBar:SetAttribute("PFXUserColor", true)
 	local function captionStroke(ink: Color3): number
@@ -548,6 +550,13 @@ function Picker.new(
 		end
 		actions[name] = activate
 		scope:track(button.Activated:Connect(activate))
+		Tooltip.attach(
+			button,
+			if name == "OK"
+				then "OK — Apply this color."
+				else "Cancel — Close and keep the previous color.",
+			scope
+		)
 	end
 	local function drag(surface: Frame, event: InputObject, isHue: boolean)
 		if

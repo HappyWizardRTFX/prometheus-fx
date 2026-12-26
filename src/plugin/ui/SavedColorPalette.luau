@@ -8,6 +8,7 @@ local Scope = require(script.Parent.Scope)
 local Input = require(script.Parent.InputAdapter)
 local Draft = require(script.Parent.TextDraft)
 local Action = require(script.Parent.ActionLease)
+local Tooltip = require(script.Parent.Tooltip)
 local Palette = {}
 export type Port = { read: () -> { string }, write: (({ string }) -> boolean) -> (boolean, string?) }
 function Palette.normalize(raw: { string }): { string }
@@ -63,6 +64,13 @@ function Palette.new(
 		button:SetAttribute("PFXUserColor", true)
 		buttons[i] = button
 		strokes[i] = Gui.stroke(button, Gui.tint("border", Gui.colors.border))
+		Tooltip.attach(
+			button,
+			"Saved color slot "
+				.. tostring(i)
+				.. " — Click to save or apply a color · Drag to Trash to clear.",
+			scope
+		)
 	end
 	local trash = Gui.button(root, "", {
 		Name = "ClearSavedColor",
@@ -71,9 +79,10 @@ function Palette.new(
 		ZIndex = 82,
 	})
 	Icons.mount(trash, "Trash", Gui.colors.muted)
-	trash:SetAttribute(
-		"Hint",
-		"Clear the selected saved color, or drag a slot here. Right-click for Clear all saved colors."
+	Tooltip.attach(
+		trash,
+		"Clear saved color — Click to clear the selected slot, or drag a color here · Right-click to clear all.",
+		scope
 	)
 	local ghost = Gui.frame(frame, {
 		Name = "SavedColorDrag",

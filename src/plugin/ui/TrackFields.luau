@@ -130,6 +130,13 @@ function Fields.new(
 			BackgroundColor3 = Gui.tint("segFill", T.segFill),
 		})
 		modes[mode], strokes[mode] = b, Gui.stroke(b, Gui.tint("selStroke", T.selStroke, nil, true))
+		options.hint(
+			b,
+			if mode == "Forever"
+				then "Forever — Keep spawning non-stop until stopped."
+				elseif mode == "Once" then "Once — Play one time and stop."
+				else "Repeat — Turn on and off a set number of times."
+		)
 		actions[mode] = Action.bind(b, scope, input, function()
 			return Context.read(binding, key("mode"))
 		end, function()

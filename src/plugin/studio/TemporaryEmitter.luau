@@ -271,7 +271,9 @@ function Copy.new(source: ParticleEmitter, options: Options?): Copy
 		allow.Texture, allow.TextureContent = true, true
 	end
 	for _, property in Properties do
-		allow[property] = true
+		if property ~= "Lifetime" or override ~= nil then
+			allow[property] = true
+		end
 	end
 	for _, property in optional() do
 		allow[property] = true

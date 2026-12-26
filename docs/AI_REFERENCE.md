@@ -1,6 +1,6 @@
 # Prometheus FX (PFX) — Technical Architecture & Code-Level Reference for AI / LLM Analysis
 
-> **Purpose of this document:** This is a compact, authoritative, code-verified technical handbook designed for both **AI / LLM assistants** analyzing Prometheus FX and **human engineers** who want to understand every subsystem under the hood without reading all ~171,000 lines of Luau. Every attribute name, tag, formula, state machine, constant, and file path below matches **BuildId `491ee1cf3ed2`** (`Prometheus FX 1.0`, bundled Runtime **`v30`**, Public API **`v4`**).
+> **Purpose of this document:** This is a compact, authoritative, code-verified technical handbook designed for both **AI / LLM assistants** analyzing Prometheus FX and **human engineers** who want to understand every subsystem under the hood without reading all ~171,000 lines of Luau. Every attribute name, tag, formula, state machine, constant, and file path below matches **BuildId `06a410d1ef40`** (`Prometheus FX 1.1`, bundled Runtime **`v32`**, Public API **`v4`**).
 
 ---
 
@@ -11,13 +11,13 @@ Prometheus FX is built with Rojo (`plugin.project.json`) into a single self-cont
 ```text
 src/
 ├── shared/                     # Pure Luau math, types, compilers & identity (zero Roblox Engine/UI service calls)
-│   ├── ProductIdentity.luau    # Canonical names, attributes, tags, storage keys, runtime version (30)
+│   ├── ProductIdentity.luau    # Canonical names, attributes, tags, storage keys, runtime version (32)
 │   ├── PropertyDefinitions.luau# Size, Transparency, Squash, Color, Brightness policies & tolerances
 │   ├── Types.luau              # Curve document, Key, Channel, Interpolation, Tangent types
 │   ├── ValueRange.luau         # Analytic range/bounds enforcement & contact intervals
 │   ├── curves/                 # Weighted cubic Bezier math (ScalarCurve, CurvePolynomials, TangentWeights, ColorGradient)
 │   └── compile/                # BackendCompiler -> NativeNumberSequence / NativeColorSequence (<= 20 keys), BoundedProof
-├── runtime/                    # Zero-dependency client playback runtime ("PFX" v30 / API v4), bundled & installable into games
+├── runtime/                    # Zero-dependency client playback runtime ("PFX" v32 / API v4), bundled & installable into games
 │   ├── init.luau               # Public API v4: PFX.start / play / spawn / stop / shutdown + AutoPlay watcher
 │   ├── AutoPlay.client.luau    # LocalScript bootstrap installed into StarterPlayerScripts ("PFXAutoPlay")
 │   ├── Schema.luau             # Authoritative v2 schedule schema + legacy v1 compatibility + tag/attribute ownership
@@ -35,7 +35,7 @@ src/
     ├── App.luau                # Root controller wiring Curves, Emitter, Texture, Group Edit, Solo, New, Paths, Settings
     ├── editor/                 # Pure editor models (EditorSession, Preferences v20, FitAccuracy, MouseGestures v7, ShortcutNames, ThemeTint, ValueLadder, NumericEvaluator, RailLayout, CommandRegistry)
     ├── studio/                 # Roblox Studio integration (DocumentStore, SpawnBinding, SpawnModel, SpawnPreview, SpawnRecovery, GroupAuthoring, GroupEmitterEdit, GroupDifferences, EmitterIsolation, RuntimeInstaller, TextureDragData, TextureImport, EffectPresetStorage)
-    └── ui/                     # Native Roblox UI views (GraphView, ColorView, SpawnView, EmitterTrackRow, TimelineStrip, TextureView, TextureChannels, GroupPreviewCard, GroupEmitterFields, CreateEffectMenu, RingMenuView, PathsPopover, SettingsView, ExampleRaster, IconMasks)
+    └── ui/                     # Native Roblox UI views (GraphView, ColorView, SpawnView, EmitterTrackRow, TimelineStrip, TextureView, TextureChannels, GroupPreviewCard, GroupEmitterFields, CreateEffectMenu, RingMenuView, PathsPopover, SettingsView, SettingsSearch, SmallModules, Tooltip, EmptyField, ExampleRaster, IconMasks)
 ```
 
 **Hard architectural invariants:**
@@ -138,7 +138,7 @@ stream 13/s; stream 20..40/s hold 0.5s at 0.2s on 1s off 0.5s forever; burst 10 
 | `PFXBrightnessCurve`, `PFX_BrightnessPayload_v1` | Color | HDR Brightness curve & lighting payload |
 | `PFX_Muted` | Isolation | Solo/mute marker recording original authored `Enabled` for crash-safe restoration |
 | `PFXTemporaryPreview` | Preview | Marks disposable Studio preview/lifetime clones so Studio recovery & Play cleanup never leak them |
-| `PFXRuntimePackage`, `PFXRuntimeVersion`, `PFXRuntimeSourceHash` | Installer | Runtime bundle ownership, version (`30`), and source integrity digest |
+| `PFXRuntimePackage`, `PFXRuntimeVersion`, `PFXRuntimeSourceHash` | Installer | Runtime bundle ownership, version (`32`), and source integrity digest |
 
 ---
 
@@ -213,7 +213,7 @@ Source: `src/plugin/ui/CreateEffectMenu.luau`, `RingMenuView.luau`, `RailResize.
 
 - **New Menu (`Ring` & `List`):** Both modes support unified **hold-drag-release** on whichever mouse button opens them (`NewLeftMenu` / `NewRightMenu`: `List`, `Ring`, or `Off`). Stationary click on `List` keeps it open; stationary click on `Ring` cancels. `Ring` displays 4 inner structure quarters (`Full effect`, `Part + emitter`, `Attachment + emitter`, `Emitter only`) and an 8-slot paged outer preset fan (`scroll` to page), pre-warmed via `ExampleRaster` (`< 12 ms` Lua open budget). If `New` sits in the top bank of the left rail, `List` opens below `New` instead of covering it.
 - **Customizable Left Rail & Scaling:** All 7 rail tools (`Curves`, `Emitter`, `Texture`, `Solo`, `Select`, `Paths`, `New`) can be dragged (`Ctrl+LMB`) freely between the top and bottom banks (`0..7` split, `railTopCount`, atomic Undo). `PanelScale` scales the entire editor cleanly from **70% to 200%** (`PanelScale.luau` owns all logical↔native coordinate transforms).
-- **Themes & Contrast:** Three themes (`Dark`, `Studio` / native Studio colors, `Light` with `Soft`/`Paper`/`White` levels), customizable Highlight accent (`Mint`, `Blue`, `Orange`, `Pink`, `Lime`, `Purple`, `Studio`, `Custom`), and Dark/Light surface tinting (`ThemeTint` guarantees WCAG ink contrast ratios automatically).
+- **Themes, Contrast & Small-Window Polish:** Three themes (`Dark`, `Studio` / native Studio colors, `Light` with `Soft`/`Paper`/`White` levels), customizable Highlight accent (`Mint`, `Blue`, `Orange`, `Pink`, `Lime`, `Purple`, `Studio`, `Custom`), Dark/Light surface tinting (`ThemeTint` guarantees WCAG ink contrast ratios while tinting 1 px separators cleanly), Global Settings Search (`SettingsSearch.luau`, `Ctrl+F` across all 8 settings groups with inline editing & keybind recording), plain-English tooltips (`Tooltip.luau`, `0.9 s` compact / `2.7 s` labeled frequent / `7 s` auto-hide), theme-reactive module empty states (`EmptyField.luau`), and small-layout `SmallTopBar` tinting + active `Paths`/`Solo` pill indicators in `SmallModules.luau`.
 - **Settings Storage (`Plugin:SetSetting`):**
   - Keys: `PrometheusFXPreferencesV2` (prefs `behaviorVersion = 20`, Mouse Gestures `v7`), `PrometheusFXColorPresetsV1`, `PrometheusFXEffectPresetsV1` (Zstd + Base64 transport envelope with optimistic concurrency check and physical-equality cache), plus Texture Recent/Gallery/Grid stores.
   - Fully compatible with both legacy Studio `InstalledPlugins/0/settings.json` and Roblox Studio `0.751+` binary `rbx-storage/p36/` storage.

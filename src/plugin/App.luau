@@ -187,11 +187,8 @@ function App.mount(
 	local panelScale = PanelScale.attach(physicalHost, scope)
 	panelScale.set(preferences.panelScale)
 	local panelRoot = panelScale.root
-	-- At 200% an odd physical width can leave a 1px rounding seam between the left
-	-- column and the page. Paint the scaled root so that seam shows the panel color.
-	Gui.paint(panelRoot, "BackgroundColor3", Gui.tint("panel", Gui.colors.panel))
+	panelRoot.ZIndex = 0
 	panelRoot.BackgroundTransparency = 0
-	local panelNotice = PanelSizeNotice.new(panelRoot, scope)
 	local uiHost: DockWidgetPluginGui = setmetatable({
 		container = panelRoot,
 		WindowFocused = widget.WindowFocused,
@@ -223,6 +220,11 @@ function App.mount(
 	theme.setLightBrightness(preferences.lightBrightness)
 	theme.setMode(preferences.themeMode)
 	scope:addCleanup(theme.close)
+	-- At 200% an odd physical width can leave a 1px rounding seam between the left
+	-- column and the page. Paint the scaled root after ThemeRegistry mounts so both
+	-- the seam and SmallTopBar follow Dark custom tints, Light and Studio themes.
+	Gui.paint(panelRoot, "BackgroundColor3", Gui.tint("panel", Gui.colors.panel))
+	local panelNotice = PanelSizeNotice.new(panelRoot, scope)
 	local function resolveAccuracy()
 		if
 			originalDefinition.id == Definitions.Color.id
@@ -354,6 +356,12 @@ function App.mount(
 	local cachedTarget: Instance? = nil
 	local cachedViews: { [string]: any } = {}
 	local input = Input.new(widget, view.root, scope, pluginInstance)
+	local propertyHints: { [string]: string } = {
+		Size = "Size — Make particles bigger or smaller over their life.",
+		Transparency = "Transparency — Make particles fade in or out.",
+		Squash = "Squash — Stretch particles tall or wide.",
+		Color = "Color — Change how particles change color over time.",
+	}
 	for i, def in Definitions.product do
 		local button = Gui.button(tabs, def.property, {
 			Name = "Property" .. def.property,
@@ -371,14 +379,19 @@ function App.mount(
 		local icon = Icons.mount(button, panelUi.iconNames[def.property], Gui.colors.text, 16)
 		icon.Visible = false
 		panelUi.icons[def.id] = icon
-		-- The visible caption provides the label. Keep the standard hover feedback.
-		view.hint(button, "")
+		button:SetAttribute("PFXLongHintDelay", true)
+		view.hint(button, propertyHints[def.property] or def.property)
 		scope:track(button.Activated:Connect(function(event)
 			if not event or (not input:pressConsumed(event) and not Input.eventModifiers(event)) then
 				switchProperty(def)
 			end
 		end))
 	end
+	local moduleHints: { [string]: string } = {
+		Curves = "Curves — Shape how particles change over their life.",
+		Emitter = "Emitter — Control how fast and when particles spawn.",
+		Texture = "Texture — Pick the picture or flipbook each particle uses.",
+	}
 	for i, name in { "Curves", "Emitter", "Texture" } do
 		local button = Gui.button(rail, "", {
 			Name = name,
@@ -394,8 +407,9 @@ function App.mount(
 			Position = UDim2.fromOffset(2, 38 + (i - 1) * 48),
 			Size = UDim2.fromOffset(40, 12),
 		})
-		-- The label under the icon already names the module; no tooltip (B2).
 		Icons.mount(button, name, Gui.colors.muted, 18)
+		button:SetAttribute("PFXLongHintDelay", true)
+		view.hint(button, moduleHints[name] or name)
 		scope:track(button.Activated:Connect(function()
 			switchModule(name, true)
 		end))
@@ -1654,6 +1668,7 @@ function App.mount(
 				local button, icon = panelUi.buttons[def.id], panelUi.icons[def.id]
 				button.LayoutOrder = table.find(preferences.propertyOrder, def.property) or 0
 				button.Text, icon.Visible = "", true
+				button:SetAttribute("PFXCompactHint", true)
 				Icons.color(icon, button.TextColor3)
 			end
 			return
@@ -1677,6 +1692,7 @@ function App.mount(
 			button.LayoutOrder = table.find(preferences.propertyOrder, def.property) or 0
 			button.Text = if iconsOnly then "" else def.property
 			icon.Visible = iconsOnly
+			button:SetAttribute("PFXCompactHint", iconsOnly)
 			Icons.color(icon, button.TextColor3)
 		end
 	end
@@ -4770,7 +4786,13 @@ function App.mount(
 		bannerRestore.Active = isolation.active()
 		local soloOwner = controller.target ~= nil and isolation.soloed(controller.target)
 		if panelUi.smallModules then
-			panelUi.smallModules.layout(panelUi.smallLayout and not compact, module, railState(), soloOwner)
+			panelUi.smallModules.layout(
+				panelUi.smallLayout and not compact,
+				module,
+				railState(),
+				soloOwner,
+				pathsOn
+			)
 		end
 		Gui.paint(soloButton, "TextColor3", if soloOwner then Gui.colors.accent else Gui.colors.text)
 		Icons.color(soloIcon, if soloOwner then Gui.colors.accent else Gui.colors.muted)
@@ -6445,6 +6467,7 @@ function App.mount(
 				return settings.typing() or (box ~= nil and box:IsDescendantOf(settings.frame))
 			end,
 			settingsKey = settings.key,
+			settingsSearchKey = settings.searchKey,
 			closeSettings = settings.acceptClose,
 			menu = menu.frame,
 			closeMenu = function()

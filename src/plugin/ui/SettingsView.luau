@@ -33,6 +33,7 @@ local AccentPalette = require(script.Parent.AccentPalette)
 local PopupScale = require(script.Parent.PopupScale)
 local SettingsScaleControls = require(script.Parent.SettingsScaleControls)
 local SettingsExamples = require(script.Parent.SettingsExamples)
+local SettingsSearch = require(script.Parent.SettingsSearch)
 local ThemeChoices = require(script.Parent.ThemeChoices)
 local MouseSettings = require(script.Parent.MouseSettings)
 local LightBrightness = require(script.Parent.LightBrightness)
@@ -128,7 +129,7 @@ function Settings.new(
 	frame:SetAttribute(PopupScale.attribute, prefs.settingsScale)
 	PopupScale.attach(frame, frame, scope, sizing.reconcile, Vector2.new(344, 260), true)
 	sizing.handles.Move.Position = UDim2.fromOffset(3, 7)
-	sizing.handles.Move.Size = UDim2.new(1, -123, 0, 30)
+	sizing.handles.Move.Size = UDim2.new(1, -158, 0, 30)
 	local grip = Icons.mount(sizing.handles.Move, "Grip", Tokens.colors.grip, 16)
 	grip.AnchorPoint = Vector2.zero
 	grip.Position = UDim2.fromOffset(0, 5)
@@ -156,6 +157,10 @@ function Settings.new(
 		)
 	end
 	local editAction: string? = nil
+	local searchView: any = nil
+	local function searching(): boolean
+		return searchView ~= nil and searchView.active()
+	end
 	local keyEpoch = 0
 	local toleranceDraft: any = nil
 	local render: () -> ()
@@ -754,7 +759,7 @@ function Settings.new(
 		AutoButtonColor = false,
 		ZIndex = 96,
 	})
-	growHit:SetAttribute("Hint", "Click or drag to change how fast the graph grows")
+	Tooltip.attach(growHit, "Grow speed — Click or drag to change how fast the graph expands.", scope)
 	local growHelp = Cards.label(growCard, "only for Grow the graph", 18, 12)
 	growHelp.Size, growHelp.TextColor3 = UDim2.new(0.45, -10, 0, 12), Gui.colors.dim
 	Cards.masterTextSize(growHelp, 11)
@@ -1033,7 +1038,11 @@ function Settings.new(
 			BackgroundColor3 = Gui.tint("insetField", Tokens.colors.insetField),
 			ZIndex = 93,
 		})
-		button:SetAttribute("Hint", option.label)
+		Tooltip.attach(
+			button,
+			"Default texture: " .. option.label .. " — Use this picture when creating new effects.",
+			scope
+		)
 		local image = Instance.new("ImageLabel")
 		image.Name, image.BackgroundTransparency, image.BorderSizePixel = "Thumbnail", 1, 0
 		image.Position, image.Size = UDim2.fromOffset(2, 2), UDim2.new(1, -4, 1, -4)
@@ -1164,8 +1173,18 @@ function Settings.new(
 			button:SetAttribute("Hint", text)
 		end
 	end
+	local tabHints: { [string]: string } = {
+		Curve = "Curve — Change how the curve graph moves and looks.",
+		Color = "Color — Change how the color gradient editor works.",
+		Emitter = "Emitter — Choose how Emitter tracks are arranged and shown.",
+		Texture = "Texture — Control flipbook sync and try-on labels.",
+		Theme = "Theme — Pick Dark, Studio or Light mode and your highlight color.",
+		Panel = "Panel — Adjust panel size, left bar buttons and game script.",
+		Keys = "Keys — View or change keyboard shortcuts.",
+		Mouse = "Mouse — View or change mouse clicks, drags and wheel actions.",
+	}
 	for name, button in tabButtons do
-		keyHint(button, name)
+		keyHint(button, tabHints[name] or name)
 	end
 	for id in HelpData.Curve do
 		local row = buttons[id] or pages.Editor:FindFirstChild(id, true)
@@ -1215,15 +1234,22 @@ function Settings.new(
 	scope:addCleanup(function()
 		keyOwner.closed = true
 	end)
+	local reveal: (string, string?, (() -> ())?) -> boolean
 	local function beginBinding(name: string): boolean
-		if not bindings[name] or not frame.Visible or page ~= "Keys" then
+		if not bindings[name] or not frame.Visible or (page ~= "Keys" and not searching()) then
 			return false
+		end
+		if searching() and searchView and searchView.box:IsFocused() then
+			searchView.box:ReleaseFocus(false)
 		end
 		clearKeyConflicts()
 		keyEpoch += 1
 		editAction = name
 		help.Text = "Press a key · Esc cancels"
 		render()
+		if searching() then
+			return true
+		end
 		local row = keyRows[name]
 		local scroller = pages.Keys
 		if bindingReveal then
@@ -1257,7 +1283,7 @@ function Settings.new(
 			return not scope.destroyed
 				and frame.Parent ~= nil
 				and frame.Visible
-				and page == "Keys"
+				and (page == "Keys" or searching())
 				and keyEpoch == epoch
 		end
 		if not current() then
@@ -1265,6 +1291,9 @@ function Settings.new(
 		end
 		local plan, conflictMessage = Names.plan(prefs.shortcuts, name, chord, resolution)
 		if not plan then
+			if searching() then
+				reveal("Keys", "KeyRow" .. name)
+			end
 			presentKeyConflict(name, chord, conflictMessage or "Choose another shortcut.")
 			render()
 			return false
@@ -1343,7 +1372,7 @@ function Settings.new(
 		if
 			not resetKeys[name]
 			or not frame.Visible
-			or page ~= "Keys"
+			or (page ~= "Keys" and not searching())
 			or keySaving
 			or (prefs.shortcuts[name] or "") == (Preferences.defaults[name] or "")
 		then
@@ -1441,12 +1470,13 @@ function Settings.new(
 		{ Name = "ResetAllShortcuts", Size = UDim2.new(1, -6, 0, 30), ZIndex = 93 }
 	)
 	add("Keys", resetAll, 30)
-	local function resetShortcuts()
+	local function resetShortcuts(anchor: TextButton?)
 		if not input or not resetAll.Active then
 			return false
 		end
+		local target = anchor or resetAll
 		return require(script.Parent.ConfirmDialog).get(input).show(
-			resetAll,
+			target,
 			"Reset all shortcuts?",
 			"Restore the original local shortcuts.",
 			"Reset",
@@ -1476,7 +1506,10 @@ function Settings.new(
 					keySaving = true
 					render()
 					local ok, result, _reason = pcall(shortcutPort.transaction, before, after, function()
-						return not scope.destroyed and keyEpoch == epoch and frame.Visible and page == "Keys"
+						return not scope.destroyed
+							and keyEpoch == epoch
+							and frame.Visible
+							and (page == "Keys" or searching())
 					end)
 					keySaving = false
 					if not scope.destroyed then
@@ -1494,11 +1527,15 @@ function Settings.new(
 				end
 				return true
 			end,
-			resetAll
+			target
 		)
 	end
-	Registry.control(resetAll, scope, "Keys.ResetAll", resetAll.Text, "Keys", "ResetBinding", resetShortcuts)
-	scope:track(resetAll.Activated:Connect(resetShortcuts))
+	Registry.control(resetAll, scope, "Keys.ResetAll", resetAll.Text, "Keys", "ResetBinding", function()
+		return resetShortcuts()
+	end)
+	scope:track(resetAll.Activated:Connect(function()
+		resetShortcuts()
+	end))
 	local tricks = card("Keys", "TypingTricks", 154)
 	Cards.label(tricks, "Typing tricks", 5)
 	local trickPictures: { Frame } = {}
@@ -1669,15 +1706,16 @@ function Settings.new(
 		{ Name = "ResetAllSettings", Size = UDim2.new(1, -6, 0, 30), ZIndex = 93 }
 	)
 	add("Panel", resetPreferences, 30)
-	local function requestReset()
+	local function requestReset(anchor: TextButton?)
 		if not input then
 			return false
 		end
+		local target = anchor or resetPreferences
 		return require(script.Parent.ConfirmDialog)
 			.get(input)
-			.show(resetPreferences, "Reset all settings?", "Reset all settings", "Reset", function(yes)
+			.show(target, "Reset all settings?", "Reset all settings", "Reset", function(yes)
 				return not yes or invoke("ResetAllSettings")
-			end, resetPreferences)
+			end, target)
 	end
 	Registry.control(
 		resetPreferences,
@@ -1686,9 +1724,13 @@ function Settings.new(
 		resetPreferences.Text,
 		"Panel",
 		"ResetBinding",
-		requestReset
+		function()
+			return requestReset()
+		end
 	)
-	scope:track(resetPreferences.Activated:Connect(requestReset))
+	scope:track(resetPreferences.Activated:Connect(function()
+		requestReset()
+	end))
 	local runtimeCard = card("Panel", "GameScript", 98)
 	runtimeCard.BackgroundTransparency = 1
 	local scriptSummary = Cards.new(runtimeCard, "Summary", 64)
@@ -2044,7 +2086,8 @@ function Settings.new(
 			local width = game:GetService("TextService")
 				:GetTextSize(name, label.TextSize, label.Font, Vector2.new(4096, 40)).X
 			label.Text, label.Visible = name, width <= geometry.tabWidth - 8
-			button:SetAttribute("Hint", name)
+			button:SetAttribute("Hint", tabHints[name] or name)
+			button:SetAttribute("PFXCompactHint", not label.Visible)
 			local icon = button:FindFirstChild("TabIcon") :: Frame
 			icon.Position = UDim2.new(0.5, 0, 0, if label.Visible then 13 else 20)
 		end
@@ -2215,9 +2258,12 @@ function Settings.new(
 				end
 				item.object.Visible = true
 			end
-			pages[name].Visible = page == name
+			pages[name].Visible = page == name and not searching()
 		end
-		back.Visible = page == "Diagnostics"
+		if searchView then
+			searchView.place(geometry.pageY, geometry.pageHeight, prefs.themeMode == "Light")
+		end
+		back.Visible = page == "Diagnostics" and not searching()
 		footer:SetAttribute("Selected", back.Visible)
 		footer.BackgroundTransparency = if back.Visible then 0 else 1
 		Gui.paint(footer, "BackgroundColor3", Gui.tint("selection", Tokens.colors.selFill))
@@ -2227,6 +2273,29 @@ function Settings.new(
 		windowTitle.Text = if page == "Diagnostics"
 			then "Diagnostics"
 			else "Settings - " .. tostring(label or "Curves")
+	end
+	local function toggleState(): { [string]: boolean }
+		return {
+			LogWheelEvents = input ~= nil
+				and input.wheelDiagnostics ~= nil
+				and input.wheelDiagnostics.enabled(),
+			ShowTooltips = prefs.showTooltips,
+			SnapGlow = prefs.snapHeldGlow,
+			RefitOnRelease = prefs.refitOnRelease,
+			DragValues = prefs.dragValues,
+			Crossing = prefs.crossing,
+			KeepRange = prefs.keepInRange,
+			ModeFeedback = prefs.modeFeedback,
+			Bump = prefs.bumpAtLimits,
+			ShapeBar = prefs.keyShapeBar,
+			LifeStrip = prefs.lifeStrip,
+			LifeStripTexture = prefs.lifeStripTexture,
+			TextureCopyLabel = prefs.textureCopyLabel,
+			FlipbookSync = prefs.flipbookSync,
+			ShowTimeline = prefs.emitterTimeline,
+			EffectTimer = prefs.effectTimer,
+			MutedInExplorer = prefs.showMutedInExplorer,
+		}
 	end
 	render = function()
 		frame:SetAttribute(PopupScale.attribute, prefs.settingsScale)
@@ -2290,34 +2359,14 @@ function Settings.new(
 			Gui.paint(
 				button,
 				"BackgroundColor3",
-				if page == (if name == "Editor" then context().page else name)
+				if page == (if name == "Editor" then context().page else name) and not searching()
 					then Gui.tint("selection", DesignColors.selFill)
 					else Gui.tint("background", Gui.colors.background)
 			)
 		end
 		envelopeChoices.render(prefs.envelopeFill)
 		gridChoices.render(prefs.gridStyle)
-		local toggleValues: { [string]: boolean } = {
-			LogWheelEvents = input ~= nil
-				and input.wheelDiagnostics ~= nil
-				and input.wheelDiagnostics.enabled(),
-			ShowTooltips = prefs.showTooltips,
-			SnapGlow = prefs.snapHeldGlow,
-			RefitOnRelease = prefs.refitOnRelease,
-			DragValues = prefs.dragValues,
-			Crossing = prefs.crossing,
-			KeepRange = prefs.keepInRange,
-			ModeFeedback = prefs.modeFeedback,
-			Bump = prefs.bumpAtLimits,
-			ShapeBar = prefs.keyShapeBar,
-			LifeStrip = prefs.lifeStrip,
-			LifeStripTexture = prefs.lifeStripTexture,
-			TextureCopyLabel = prefs.textureCopyLabel,
-			FlipbookSync = prefs.flipbookSync,
-			ShowTimeline = prefs.emitterTimeline,
-			EffectTimer = prefs.effectTimer,
-			MutedInExplorer = prefs.showMutedInExplorer,
-		}
+		local toggleValues: { [string]: boolean } = toggleState()
 		for name, value in toggleValues do
 			toggles[name].render(value)
 		end
@@ -2384,6 +2433,9 @@ function Settings.new(
 		resetAll.Interactable = resetAll.Active
 		resetAll.TextTransparency = if resetAll.Active then 0 else 0.45
 		examples.refresh()
+		if searchView then
+			searchView.render()
+		end
 	end
 	setPage = function(name: string): boolean
 		examples.close()
@@ -2402,6 +2454,10 @@ function Settings.new(
 			or not settle()
 		then
 			return false
+		end
+		if searchView then
+			-- Choosing any tab leaves search; Esc is the path that restores the old tab.
+			searchView.deactivate()
 		end
 		if name == "Diagnostics" and page ~= "Diagnostics" then
 			diagnosticsReturn = page
@@ -2476,6 +2532,9 @@ function Settings.new(
 		showTricks(false)
 		layoutPictures.clear()
 		examples.close()
+		if searchView then
+			searchView.deactivate()
+		end
 		keyEpoch += 1
 		if input and input.wheel then
 			input.wheel.finish(false)
@@ -2497,6 +2556,9 @@ function Settings.new(
 	end
 	local function open()
 		keyEpoch += 1
+		if searchView then
+			searchView.deactivate()
+		end
 		sizing.reconcile()
 		page = context().page
 		pages[page].CanvasPosition = Vector2.zero
@@ -2594,11 +2656,109 @@ function Settings.new(
 		end,
 		sizing.handles.Move
 	)
+	reveal = function(name: string, target: string?, before: (() -> ())?): boolean
+		if not setPage(name) then
+			return false
+		end
+		if before then
+			before()
+		end
+		local scroller = pages[page]
+		local object = if target and scroller then scroller:FindFirstChild(target, true) else nil
+		if not object or not object:IsA("GuiObject") then
+			return true
+		end
+		local row = object :: GuiObject
+		game:GetService("RunService").Heartbeat:Once(function()
+			if scope.destroyed or not frame.Visible or pages[page] ~= scroller or searching() then
+				return
+			end
+			local relativeY = PanelScale.logicalPosition(row, scroller).Y
+			local scroll = PanelScale.canvasPosition(scroller)
+			PanelScale.setCanvasPosition(
+				scroller,
+				Vector2.new(scroll.X, math.max(0, scroll.Y + relativeY - 4))
+			)
+		end)
+		return true
+	end
+	searchView = SettingsSearch.new({
+		frame = frame,
+		tabs = tabs,
+		tabButtons = tabButtons,
+		windowTitle = windowTitle,
+		controls = scaleControls,
+		scope = scope,
+		input = input,
+		prefs = prefs,
+		examples = examples,
+		mouseView = mouseView,
+		invoke = invoke,
+		chooseAccuracy = function(mode: string): boolean
+			return chooseAccuracy(mode)
+		end,
+		accuracyMode = function(): string
+			return if accuracy then accuracy.mode() else "Custom"
+		end,
+		toggleValue = function(name: string): boolean
+			return toggleState()[name] == true
+		end,
+		context = context,
+		currentPage = function(): string
+			return page
+		end,
+		prepare = function(): boolean
+			if not settle() then
+				return false
+			end
+			examples.close()
+			mouseView.close()
+			clearKeyConflicts()
+			editAction = nil
+			keyEpoch += 1
+			return true
+		end,
+		busy = function(): boolean
+			return editAction ~= nil
+				or examples.current() ~= nil
+				or ownsCapture()
+				or mouseView.recording() ~= nil
+		end,
+		render = function()
+			render()
+		end,
+		reveal = reveal,
+		beginBinding = beginBinding,
+		removeBinding = removeBinding,
+		recordingAction = function(): string?
+			return editAction
+		end,
+		keySaving = function(): boolean
+			return keySaving
+		end,
+		resetAllSettings = requestReset,
+		resetAllShortcuts = resetShortcuts,
+		canResetShortcuts = function(): boolean
+			return resetAll.Active
+		end,
+		resetMouse = function(anchor: TextButton?): boolean
+			return mouseView.requestReset(anchor)
+		end,
+		runtimePort = runtimePort,
+	})
 	local function acceptClose()
 		if settle() then
 			close()
 		end
 	end
+	keyHint(closeButton, "Close — Close Settings (Esc).")
+	keyHint(footer, "Diagnostics — View build info and troubleshooting tools.")
+	keyHint(back, "Back — Return to Settings.")
+	keyHint(copyButton, "Make copy — Duplicate the selected effect without editor-only data.")
+	keyHint(reload, "Re-read emitter — Reload curve and track data from the selected emitter.")
+	keyHint(reset, "Default — Reset fit accuracy back to its default value.")
+	keyHint(resetPreferences, "Reset all settings — Put every PFX setting back to factory defaults.")
+	keyHint(resetAll, "Reset all shortcuts — Put every keyboard shortcut back to factory defaults.")
 	Registry.control(closeButton, scope, "Settings.Close", "Close Settings", "Settings", "Close", acceptClose)
 	Registry.tag(shield, "Settings.Close")
 	Registry.control(footer, scope, "Settings.Diagnostics", "Diagnostics", "Settings", nil, toggleDiagnostics)
@@ -2711,6 +2871,8 @@ function Settings.new(
 				editAction = nil
 				help.Text = "Shortcut change cancelled."
 				render()
+			elseif searching() then
+				searchView.close()
 			else
 				close()
 			end
@@ -2909,6 +3071,10 @@ function Settings.new(
 		pathsCard = pathsCard,
 		leftColumn = { rows = columnRows, press = columnPress, reset = columnReset },
 		scaleControls = scaleControls,
+		search = searchView,
+		searchKey = function(keyName: string, control: boolean): boolean
+			return searchView ~= nil and searchView.key(keyName, control)
+		end,
 		examples = examples,
 		open = open,
 		close = close,

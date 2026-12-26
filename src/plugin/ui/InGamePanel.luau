@@ -2,6 +2,7 @@
 local PanelScale = require(script.Parent.PanelScale)
 local Gui = require(script.Parent.Gui)
 local Icons = require(script.Parent.Icons)
+local Tooltip = require(script.Parent.Tooltip)
 local Scope = require(script.Parent.Scope)
 local Input = require(script.Parent.InputAdapter)
 local Draft = require(script.Parent.TextDraft)
@@ -122,9 +123,8 @@ function Panel.new(
 		ZIndex = 82,
 	})
 	Icons.mount(closeButton, "Close", Gui.colors.muted, 12)
-	if hint then
-		hint(closeButton, "Close In game")
-	end
+	closeButton:SetAttribute("PFXCompactHint", true)
+	Tooltip.attach(closeButton, "Close — Close the In game panel.", scope)
 	local scroll = Gui.scroller(frame, {
 		Name = "Contents",
 		Position = UDim2.fromOffset(11, 34),
@@ -184,6 +184,11 @@ function Panel.new(
 		TextColor3 = T.primaryText,
 		ZIndex = 82,
 	})
+	Tooltip.attach(
+		install,
+		"Game script — Add or update the PFX script so bursts, delays and Either play in a running game.",
+		scope
+	)
 	table.insert(elements, install)
 	local divider = Gui.frame(scroll, {
 		Name = "Divider",
@@ -227,6 +232,13 @@ function Panel.new(
 		})
 		Gui.corner(dot, 4)
 		radios[name], radioDots[name] = button, dot
+		Tooltip.attach(
+			button,
+			if name == "Automatically"
+				then "Automatically — Start this effect by itself when the game runs."
+				else "From my code — Wait until your own script calls PFX.play or PFX.spawn.",
+			scope
+		)
 		table.insert(elements, button)
 	end
 	local automaticHint = label(
@@ -288,6 +300,11 @@ function Panel.new(
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 82,
 	})
+	Tooltip.attach(
+		plain,
+		"Back to plain emitter — Remove PFX delays, bursts, repeats and Either from this emitter.",
+		scope
+	)
 	table.insert(elements, plain)
 	require(script.Parent.Parent.editor.CommandRegistry).tag(plain, "Emitter.BackToPlain")
 	local plainHint =

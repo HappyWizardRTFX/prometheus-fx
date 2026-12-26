@@ -8,6 +8,7 @@ local Input = require(script.Parent.InputAdapter)
 local CustomHue = require(script.Parent.CustomHue)
 local PanelScale = require(script.Parent.PanelScale)
 local StudioPalette = require(script.Parent.StudioPalette)
+local Tooltip = require(script.Parent.Tooltip)
 local Card = {}
 function Card.new(
 	root: Frame,
@@ -46,9 +47,13 @@ function Card.new(
 			ZIndex = 93,
 			Visible = id ~= "Studio",
 		})
-		b:SetAttribute(
-			"Hint",
-			if id == "Studio" then "Studio color\n\nThe same highlight as Roblox Studio itself." else id
+		Tooltip.attach(
+			b,
+			if id == "Studio"
+				then "Studio highlight — Use the same highlight color as Roblox Studio."
+				elseif id == "Custom" then "Custom highlight — Pick any accent color on the hue bar."
+				else id .. " highlight — Use " .. string.lower(id) .. " for active buttons and selections.",
+			scope
 		)
 		buttons[id], strokes[id] = b, Gui.stroke(b, Gui.tint("border", Gui.colors.border))
 		local dot = Gui.frame(b, {

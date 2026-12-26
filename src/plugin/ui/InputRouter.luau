@@ -26,6 +26,7 @@ export type Popups = {
 	settingsAnchor: TextButton,
 	settingsTyping: () -> boolean,
 	settingsKey: (string, boolean, boolean, boolean) -> boolean,
+	settingsSearchKey: ((string, boolean) -> boolean)?,
 	quickKey: ((string, boolean, boolean, boolean) -> boolean)?,
 	historyKey: ((string, boolean, boolean, boolean) -> boolean)?,
 	closeSettings: () -> (),
@@ -422,6 +423,12 @@ function Router.new(
 			return
 		end
 		if popups.quickKey and popups.quickKey(key, shift, modifiers.control, modifiers.alt) then
+			shortcuts.pressed[key] = true
+			return
+		end
+		-- Settings search owns Ctrl+F and the Esc that leaves its focused field,
+		-- so it runs before the typing guard below.
+		if popups.settingsSearchKey and popups.settingsSearchKey(key, modifiers.control) then
 			shortcuts.pressed[key] = true
 			return
 		end

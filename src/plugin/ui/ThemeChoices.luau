@@ -6,8 +6,14 @@ local Studio = require(script.Parent.StudioPalette)
 local Icons = require(script.Parent.Icons)
 local Accent = require(script.Parent.AccentPalette)
 local Light = require(script.Parent.LightPalette)
+local Tooltip = require(script.Parent.Tooltip)
 local Defaults = require(script.Parent.Parent.editor.NewEffectDefaults)
 local Choices = {}
+local modeHints: { [string]: string } = {
+	Dark = "Dark — Classic dark editor look.",
+	Studio = "Studio — Match your Roblox Studio dark or light theme.",
+	Light = "Light — Bright paper look with Grey, Soft or White brightness.",
+}
 function Choices.modes(
 	parent: Frame,
 	scope: Scope.Scope,
@@ -71,6 +77,7 @@ function Choices.modes(
 		scope:track(b.Activated:Connect(function()
 			choose(name)
 		end))
+		Tooltip.attach(b, modeHints[name] or name, scope)
 	end
 	local function palette()
 		local studio = port.read()

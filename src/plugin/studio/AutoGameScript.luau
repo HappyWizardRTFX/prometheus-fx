@@ -356,7 +356,7 @@ function Auto.new(
 		local stamp = generation
 		local sample = next(required)
 		baseline = baseline or sample ~= nil
-		local state = installer:status()
+		local state = installer:displayStatus()
 		if sample and state == "Missing" then
 			working = true
 			local ok, applied = pcall(installer.install, installer, true)
@@ -366,7 +366,11 @@ function Auto.new(
 				reason = ""
 				toastWaypoint = "PrometheusFX.AutoAddGameScript"
 				notify("Added the PFX game script so bursts play in game.", true)
+			elseif installer:displayStatus() == "Permission" then
+				reason = "Script Injection permission required — open In game."
 			end
+		elseif sample and state == "Permission" then
+			reason = "Script Injection permission required — open In game."
 		elseif not sample and trigger ~= "open" and (trigger == "toggle" or baseline) then
 			if state ~= "Current" then
 				if state == "Missing" then
@@ -526,7 +530,38 @@ function Auto.new(
 				paused = false
 				reason = ""
 				redraw()
-				scheduleEdit(1)
+				-- Under Deferred signals, CollectionService/AttributeChanged may not have
+				-- fired yet when OnRecordingFinished runs. Refresh tagged emitters directly
+				-- so fast Play immediately after enabling Either never misses the package.
+				if next(required) == nil then
+					for _, tag in { Schema.tag, Schema.legacyTag } do
+						for _, obj in Collection:GetTagged(tag) do
+							if obj:IsA("ParticleEmitter") and domain(obj) then
+								if not linked[obj] then
+									add(obj)
+								else
+									update(obj)
+								end
+							end
+						end
+					end
+				end
+				local urgentMissing = next(required) ~= nil and installer:displayStatus() == "Missing"
+				if urgentMissing then
+					if not decide("edit") and not timer then
+						local deferredStamp = generation
+						task.defer(function()
+							if closed or not enabled or paused or deferredStamp ~= generation or timer then
+								return
+							end
+							if not decide("edit") and not timer then
+								scheduleEdit(0.05)
+							end
+						end)
+					end
+				else
+					scheduleEdit(1)
+				end
 			end
 		end)
 	)

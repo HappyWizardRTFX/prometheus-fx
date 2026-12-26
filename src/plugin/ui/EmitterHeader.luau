@@ -199,13 +199,16 @@ function Header.new(
 		hint(
 			button,
 			({
-				settings = "Settings",
-				gameCode = "Game code — copy a script for this effect",
-				emit = "Emit selected from the beginning",
-				stop = "Stop emission. Particles fade.",
-				replay = "Replay this preview automatically",
+				settings = "Settings — Change how the editor looks and works.",
+				gameCode = "In game — Copy code or set up the PFX game script.",
+				emit = "Emit — Play this effect once.",
+				stop = "Stop — Stop spawning new particles.",
+				replay = "Loop — Play this effect again and again.",
 			})[id]
 		)
+		if id == "settings" or id == "emit" or id == "stop" or id == "replay" then
+			button:SetAttribute("PFXLongHintDelay", true)
+		end
 	end
 	Help.apply(gameCode, Help.fromText("Game code — copy a script for this effect", "Game code"))
 	local function render(state: State)
@@ -218,8 +221,8 @@ function Header.new(
 			Help.apply(gameCode, Help.fromText("Game code — copy a script for this effect", "Game code"))
 		end
 		paintGameCode(state.gameCodeOpen)
-		dot.Visible = not state.grouped
-		dotHint.Visible = not state.grouped
+		dot.Visible = state.hasTarget and not state.grouped
+		dotHint.Visible = state.hasTarget and not state.grouped
 		name.Visible = not state.grouped
 		if name.Text ~= state.title then
 			name.Text = state.title
@@ -227,6 +230,7 @@ function Header.new(
 		end
 		local width = math.max(0, PanelScale.logicalSize(root).X)
 		local narrow = width < 250
+		buttons.emit:SetAttribute("PFXCompactHint", narrow)
 		local transportY = 30
 		local emitWidth = if narrow then 28 else emitWidthFull
 		local compactGap = math.max(0, math.floor((width - 84) / 2))

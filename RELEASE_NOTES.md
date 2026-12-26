@@ -1,3 +1,42 @@
+# Prometheus FX 1.1.0 — Release Notes
+
+- **BuildId:** `06a410d1ef40`
+- **Bundled Game Runtime:** `PFX` v32 (Public API v4)
+- **License:** MIT (Free & Open Source)
+
+## Downloads
+
+| File | Purpose | SHA-256 |
+| --- | --- | --- |
+| `PrometheusFX.rbxm` / `PrometheusFX-1.1.0.rbxm` | **Main Roblox Studio plugin (1-file drop-in install)** — includes the full editor and bundled `PFX` runtime v32 | `959bcd02a4c69d4228b12905198f12d3dd17828a5671ad1fb2decda8cacbd5c5` |
+| `PFX-Runtime-v32.rbxm` | *(Optional)* Standalone `PFX` runtime module for manual project installation (already bundled inside `PrometheusFX.rbxm`) | `3343ca921622c5f7fef5cad9763e76207a96b9566e058836a81ad2c4f9ecce28` |
+| `SHA256SUMS.txt` | Checksums for release verification | — |
+
+## What's New in 1.1.0
+
+### Global Settings Search (`Ctrl+F` & Header Search Icon)
+- Search across **every setting in the entire plugin** from one search bar in Settings (no matter which tab is open): Themes, Highlight colors, Panel Scale, Curve & Graph options, Emitter & In-Game script controls, Texture, Mouse gestures, and Keyboard shortcuts.
+- Matches highlight in your active Highlight color and support **live inline editing** right inside search results (toggles, dropdown choices, `GrowSpeed` presets with one-click `"Use Grow"`, live keybind recording/clearing, `Esc` to close search cleanly, and confirmed resets).
+
+### Plain-English Tooltips & Module Empty States
+- Every interactive control across wide and narrow/icon-only layouts now shows a short, plain-English tooltip explaining what the button does (no missing labels or 1-word self-echoes).
+- Smart tooltip timing: quick `0.9 s` hover on icon-only/disabled buttons so compact UI stays clear, relaxed `2.7 s` delay on labeled everyday buttons so hints don't get in your way, `7 s` auto-hide, and instant hide on click/drag.
+- Module-specific **`Select an emitter`** empty states for **Curves** (grid canvas), **Texture** (checkerboard field preserving dark background choice), and **Emitter** (track lanes), reacting live to Dark Custom Tint, Light, and Studio themes plus Highlight color changes.
+
+### Deep `Either` Reliability Overhaul & Bundled `PFX` Runtime `v32`
+- **Live fractional emission carry (`Schedule.reconfigureV2`):** Editing any track or continuously dragging low `Either` stream rates (`Stream 1..8`, `Once`, `Repeat`, `Forever`) preserves accumulated fractional emission instead of dropping particles.
+- **Zero `t = 0` Burst double-fire:** Changing a Burst count or neighboring track between the two `Lifetime Either` phases no longer replays an already-started Burst.
+- **Exact `Lifetime Either` side preservation:** Editing, swapping, or zeroing `A` / `B` between Burst phases keeps queued particles on their assigned side (`A` or `B`) while preserving frame fences and service limits.
+- **Live Group Preview `Either`:** Holding a drag still in Group Edit keeps `Either` streams flickering on their `hold` interval, samples `Particle life: Either` using `Chance`, respects `Mute` / `Solo` / `Stream 2..8`, and never starts idle neighbors.
+- **Mode-switching lifecycle fix:** Switching `Stream (Either) → Both → Burst (Either) → Stream (Either)` without Loop now immediately returns to active emission instead of getting stuck in draining state.
+- **Instant in-game Play readiness:** `AutoGameScript` installs the bundled `PFX` `v32` runtime on the same frame after enabling `Either` (~26–35 ms), so pressing **Play** immediately emits particles on the client in both Immediate and Deferred signal delivery modes.
+
+### Small-Window Theme & `Paths` Indicator Fixes
+- Fixed the top bar and 1 px divider staying neutral grey in compressed small-window layouts across Dark Custom Tint, Light, and Studio themes.
+- Enabled **`Paths`** (and **`Solo`**) rows inside the compact module dropdown now show an active Highlight pill and bright icon so their on/off state is immediately clear.
+
+---
+
 # Prometheus FX 1.0.0 — Release Notes
 
 - **BuildId:** `491ee1cf3ed2`

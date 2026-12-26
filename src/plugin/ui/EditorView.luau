@@ -291,9 +291,17 @@ function View.new(widget: DockWidgetPluginGui, property: string, scope: Scope.Sc
 		hints.register(button, text, owner)
 	end
 	buttons[3]:SetAttribute("PFXGestureZone", "Snap")
-	hint(settings, "Settings")
-	hint(colorReset, "Reset to white")
-	for i, text in { "Fit All (S)", "Fit Selection (Shift+S)", "Snap" } do
+	settings:SetAttribute("PFXLongHintDelay", true)
+	hint(settings, "Settings — Change how the editor looks and works.")
+	hint(colorReset, "Reset to white — Set this color back to pure white.")
+	for i, text in
+		{
+			"Fit All (S) — Zoom the graph to see the whole curve.",
+			"Fit Selection (Shift+S) — Zoom into the selected points.",
+			"Snap — Line points up neatly to grid steps.",
+		}
+	do
+		buttons[i]:SetAttribute("PFXLongHintDelay", true)
 		hint(buttons[i], text)
 	end
 	for _, button in templates do
@@ -321,7 +329,7 @@ function View.new(widget: DockWidgetPluginGui, property: string, scope: Scope.Sc
 	local presetChevron = Icons.mount(smallPresets, "ChevronDown", Gui.colors.muted, 16)
 	Icons.scale(presetChevron, 0.5)
 	presetChevron.AnchorPoint, presetChevron.Position = Vector2.zero, UDim2.fromOffset(28, 7)
-	hint(smallPresets, "Curve presets")
+	hint(smallPresets, "Curve presets — Pick a ready-made curve shape.")
 	scope:track(smallPresets.Activated:Connect(overflow.togglePresets))
 	local workspaceRows = WorkspaceLayout.new(
 		body,
@@ -334,8 +342,8 @@ function View.new(widget: DockWidgetPluginGui, property: string, scope: Scope.Sc
 		inspector,
 		brightnessLighting
 	)
-	hint(overflow.button, "More tools and curve presets")
-	hint(overflow.presetsMore, "More curve presets")
+	hint(overflow.button, "More tools — Show extra graph buttons and presets.")
+	hint(overflow.presetsMore, "More presets — Show the rest of the curve shapes.")
 	local lastSize: Vector2? = nil
 	local lastInspector: number? = nil
 	local lastColor: boolean? = nil

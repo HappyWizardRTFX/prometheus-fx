@@ -665,6 +665,11 @@ end
 -- the same seed and caught up to the current time without emitting, so the
 -- table identity and the clock of the run survive a live edit.
 function Schedule.reconfigureV2(state: TrackState, config: Schema.ConfigV2): TrackState
+	local hadStream = state.streamState ~= nil
+	local oldStreamActiveAtZero = state.streamState ~= nil and state.streamState.active
+	local oldFraction = math.max(0, state.fraction - math.floor(state.fraction))
+	local oldBursts = state.burstStates
+	local oldExtras = state.extras
 	local fresh = Schedule.newV2(config, state.seed)
 	local now = state.time
 	if now > 0 then
@@ -673,6 +678,95 @@ function Schedule.reconfigureV2(state: TrackState, config: Schema.ConfigV2): Tra
 		while result.catchingUp and guard < 1000000 do
 			result = Schedule.advanceV2(fresh, 0, 64)
 			guard += 1
+		end
+	else
+		-- When reconfigured at t == 0 right after step(0) (e.g. between the two
+		-- Heartbeat phases of a Life Either burst), mark already-fired t == 0
+		-- bursts and active streams as consumed so they never double-fire.
+		for i, burst in fresh.burstStates do
+			local previousBurst = oldBursts[i]
+			if
+				previousBurst
+				and (previousBurst.done or previousBurst.cycle > 0)
+				and not burst.done
+				and burst.nextTime == 0
+			then
+				local bTrack = burst.track
+				if bTrack.mode == "Once" or (bTrack.mode == "Repeat" and burst.cycle + 1 >= bTrack.times) then
+					burst.done = true
+					burst.nextTime = math.huge
+				else
+					burst.cycle += 1
+					burst.nextTime = bTrack.start + burst.cycle * bTrack.every
+				end
+			end
+		end
+		local fStream = fresh.streamState
+		if
+			oldStreamActiveAtZero
+			and fStream
+			and not fStream.done
+			and not fStream.active
+			and fStream.nextTime == 0
+		then
+			local sTrack = fStream.track
+			fStream.active, fresh.start = true, 0
+			fresh.rate = if fStream.variable then slotRate(fStream, fresh.seed, 0, 0) else fStream.fixedRate
+			fStream.nextTime = if sTrack.mode == "Forever"
+				then math.huge
+				else (if sTrack.mode == "Once" then sTrack.forTime else sTrack.on)
+		end
+		trackNext(fresh)
+		if fresh.extras then
+			fresh.ownRate, fresh.ownFinished, fresh.ownTime, fresh.ownNextTime =
+				fresh.rate, fresh.finished, fresh.time, fresh.nextTime
+			local total, finished, minNext = fresh.rate, fresh.finished, fresh.nextTime
+			for i, sub in fresh.extras do
+				local prevSub = if oldExtras then oldExtras[i] else nil
+				local subStream = sub.streamState
+				if
+					prevSub
+					and prevSub.streamState
+					and prevSub.streamState.active
+					and subStream
+					and not subStream.done
+					and not subStream.active
+					and subStream.nextTime == 0
+				then
+					local sTrack = subStream.track
+					subStream.active, sub.start = true, 0
+					sub.rate = if subStream.variable
+						then slotRate(subStream, sub.seed, 0, 0)
+						else subStream.fixedRate
+					subStream.nextTime = if sTrack.mode == "Forever"
+						then math.huge
+						else (if sTrack.mode == "Once" then sTrack.forTime else sTrack.on)
+					trackNext(sub)
+				end
+				total += sub.rate
+				finished = finished and sub.finished
+				minNext = math.min(minNext, sub.nextTime)
+			end
+			fresh.rate, fresh.finished, fresh.nextTime = total, finished, minNext
+		end
+	end
+	-- Carry forward O(1) fractional emission accumulation so unrelated edits and
+	-- continuous rate drags never discard partial progress via retainExpiredEdges.
+	if hadStream and fresh.streamState and not fresh.streamState.done and not fresh.cleared then
+		fresh.fraction = oldFraction
+	end
+	if oldExtras and fresh.extras then
+		for i, sub in fresh.extras do
+			local prevSub = oldExtras[i]
+			if
+				prevSub
+				and prevSub.streamState
+				and sub.streamState
+				and not sub.streamState.done
+				and not sub.cleared
+			then
+				sub.fraction = math.max(0, prevSub.fraction - math.floor(prevSub.fraction))
+			end
 		end
 	end
 	local result = fresh.result

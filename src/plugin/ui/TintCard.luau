@@ -6,6 +6,7 @@ local Scope = require(script.Parent.Scope)
 local Input = require(script.Parent.InputAdapter)
 local Defaults = require(script.Parent.Parent.editor.NewEffectDefaults)
 local Tint = require(script.Parent.Parent.editor.ThemeTint)
+local Tooltip = require(script.Parent.Tooltip)
 local Card = {}
 function Card.new(
 	root: Frame,
@@ -77,7 +78,19 @@ function Card.new(
 			AutoButtonColor = false,
 			ZIndex = 93,
 		})
-		button:SetAttribute("Hint", name)
+		Tooltip.attach(
+			button,
+			if name == "Slate"
+				then "Slate — Default neutral dark panel color."
+				elseif
+					name == "Custom"
+				then "Custom tint — Pick your own hue and strength for the editor panels."
+				else name
+					.. " tint — Tint the dark editor panels with a soft "
+					.. string.lower(name)
+					.. " shade.",
+			scope
+		)
 		buttons[name], strokes[name] = button, Gui.stroke(button, Gui.tint("border", Gui.colors.border))
 		scope:track(button.Activated:Connect(function()
 			choose(name)

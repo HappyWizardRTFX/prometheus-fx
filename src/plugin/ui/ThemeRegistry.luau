@@ -107,6 +107,9 @@ local guards: { Tint.Guard } = {
 	{ color = DarkInk.dim, minimum = 3 },
 }
 local emptyGuards: { Tint.Guard } = {}
+local function isSeparatorRule(property: string, token: string): boolean
+	return property == "Color" or token == "divider" or token == "menuDivider" or token == "footerLine"
+end
 local function assign(instance: Instance, property: string, color: Color3)
 	local target: any = instance
 	target[property] = color
@@ -484,7 +487,7 @@ function Registry.new(
 		local color, _, baseline = Tint.safe(
 			ref.base,
 			setting,
-			ref.guards or (if property == "Color" then emptyGuards else guards),
+			ref.guards or (if isSeparatorRule(property, ref.themeToken) then emptyGuards else guards),
 			amount
 		)
 		if not (allowed :: { [string]: boolean })[ref.themeToken] then
@@ -628,7 +631,8 @@ function Registry.new(
 				if not (allowed :: { [string]: boolean })[ref.themeToken] then
 					continue
 				end
-				local requirements = ref.guards or (if property == "Color" then emptyGuards else guards)
+				local requirements = ref.guards
+					or (if isSeparatorRule(property, ref.themeToken) then emptyGuards else guards)
 				local palette = palettes[requirements]
 				if not palette then
 					palette = {}

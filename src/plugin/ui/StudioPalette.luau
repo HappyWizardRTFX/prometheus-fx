@@ -36,6 +36,8 @@ local roles = {
 	presetSubMenu = "Titlebar",
 	presetMissingPicture = "InputFieldBackground",
 	presetQuietPlusHover = "PFXButton",
+	checkerLight = "PFXCheckerLight",
+	checkerDark = "PFXCheckerDark",
 }
 function Palette.role(token: string): string
 	return roles[token] or token
@@ -79,6 +81,10 @@ function Palette.controls(colors: Colors): Colors
 	colors.PFXButton = if Tint.contrast(colors.Button, colors.Titlebar) < 1.12
 		then colors.Titlebar:Lerp(colors.MainText, 0.08)
 		else colors.Button
+	local well = colors.InputFieldBackground
+	local lightTheme = 0.2126 * well.R + 0.7152 * well.G + 0.0722 * well.B > 0.5
+	colors.PFXCheckerLight = well:Lerp(colors.MainText, if lightTheme then 0.05 else 0.09)
+	colors.PFXCheckerDark = well:Lerp(colors.MainText, if lightTheme then 0.15 else 0.02)
 	return colors
 end
 function Palette.contrastColors(

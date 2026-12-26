@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local History = game:GetService("ChangeHistoryService")
 local Collection = game:GetService("CollectionService")
 local Schema = require(script.Parent.Parent.Runtime.Schema)
+local Schedule = require(script.Parent.Parent.Runtime.Schedule)
 local ScheduleText = require(script.Parent.Parent.Runtime.ScheduleText)
 local Marker = require(script.Parent.IsolationMarker)
 local Temporary = require(script.Parent.TemporaryPreview)
@@ -38,6 +39,7 @@ type GroupOperation = {
 	scope: GroupScope,
 	change: GroupChange?,
 	frame: RBXScriptConnection?,
+	tick: thread?,
 	lastBurst: number?,
 	initial: { [ParticleEmitter]: Schema.ConfigV2 },
 }
@@ -1795,6 +1797,10 @@ function Binding._queueGroupPreview(self: Binding, group: GroupOperation)
 	if not stage or group.frame or RunService:IsRunning() then
 		return
 	end
+	if group.tick then
+		pcall(task.cancel, group.tick)
+		group.tick = nil
+	end
 	group.frame = RunService.Heartbeat:Once(function()
 		group.frame = nil
 		if not self.operation or self.operation.group ~= group or not group.scope.current() then
@@ -1809,7 +1815,12 @@ function Binding._queueGroupPreview(self: Binding, group: GroupOperation)
 		if pulse then
 			group.lastBurst = now
 		end
+		local hasEither = false
+		local minInterval = 0.15
+		local stageOrder = 0
 		stage.draw(function(source, copy)
+			stageOrder += 1
+			local seed = (stageOrder * 2654435761) % 4294967296
 			local initial = group.initial[source]
 			if not initial then
 				local baseline = favoriteSource(self, source)
@@ -1827,26 +1838,74 @@ function Binding._queueGroupPreview(self: Binding, group: GroupOperation)
 			local flags = self.mute.resolve(source, ids.stream, ids.bursts)
 			local stream = config.stream
 			local lifetime = change.extra and change.extra["@Lifetime"]
-			copy.Lifetime = if typeof(lifetime) == "NumberRange" then lifetime else source.Lifetime
-			local rate = if stream and not flags.stream then Model.firstValue(stream.rate) else 0
+			if config.lifeEither then
+				hasEither = true
+				local lifeSlot = math.floor(now / 0.2)
+				local sampledLife = Schedule.sampleValue({
+					kind = "Either",
+					a = config.lifeEither.a,
+					b = config.lifeEither.b,
+					pick = config.lifeEither.pick,
+				}, seed, 0, 50, 3, false, lifeSlot)
+				copy.Lifetime = NumberRange.new(sampledLife)
+			else
+				copy.Lifetime = if typeof(lifetime) == "NumberRange" then lifetime else source.Lifetime
+			end
+			local function sampleStreamRate(entry: Schema.Stream, base: number): number
+				if entry.rate.kind ~= "Either" then
+					return Model.firstValue(entry.rate)
+				end
+				hasEither = true
+				local hold = math.max(entry.hold, 0.05)
+				minInterval = math.min(minInterval, hold)
+				local slot = math.floor(now / hold)
+				return Schedule.sampleValue(entry.rate, seed, 0, base, 1, false, slot)
+			end
+			local rate = if stream and not flags.stream then sampleStreamRate(stream, 0) else 0
 			if config.moreStreams then
 				for i, extra in config.moreStreams do
 					local extraId = if ids.more then ids.more[i] else nil
 					if not (extraId and self.mute.get(source, extraId)) then
-						rate += Model.firstValue(extra.rate)
+						rate += sampleStreamRate(extra, i * 10)
 					end
 				end
 			end
 			copy.Rate = rate
 			copy.Enabled = rate > 0
-			if pulse and (change.intent.kind == "Burst" or change.intent.kind == "Life") then
+			if change.intent.kind == "Burst" or change.intent.kind == "Life" then
 				local index = change.intent.index or 1
 				local burst = config.bursts[index]
 				if burst and not flags.bursts[index] then
-					copy:Emit(math.clamp(math.round(Model.firstValue(burst.count)), 0, 12))
+					if burst.count.kind == "Either" then
+						hasEither = true
+					end
+					if pulse then
+						local rawCount = if burst.count.kind == "Either"
+							then Schedule.sampleValue(
+								burst.count,
+								seed,
+								math.floor(now / 0.15),
+								100 * index,
+								2,
+								true
+							)
+							else Model.firstValue(burst.count)
+						local clamped = math.clamp(math.round(rawCount), 0, 12)
+						if clamped > 0 then
+							copy:Emit(clamped)
+						end
+					end
 				end
 			end
 		end)
+		if hasEither and self.operation and self.operation.group == group and group.scope.current() then
+			group.tick = task.delay(math.max(0.05, minInterval), function()
+				group.tick = nil
+				if self.operation and self.operation.group == group and group.scope.current() then
+					self:_queueGroupPreview(group)
+				end
+			end)
+		end
 	end)
 end
 
@@ -1912,6 +1971,11 @@ function Binding._finishGroup(self: Binding, group: GroupOperation, cancel: bool
 	local scope, change = group.scope, group.change
 	if group.frame then
 		group.frame:Disconnect()
+		group.frame = nil
+	end
+	if group.tick then
+		pcall(task.cancel, group.tick)
+		group.tick = nil
 	end
 	if scope.preview then
 		scope.preview.close()
@@ -2509,6 +2573,17 @@ function Binding.close(self: Binding, unloading: boolean?): boolean
 	table.clear(self.nativeStreams)
 	table.clear(self.idleEnabled)
 	self.pendingIds, self.pendingNative = nil, nil
+	if self.operation and self.operation.group then
+		local group = self.operation.group
+		if group.frame then
+			group.frame:Disconnect()
+			group.frame = nil
+		end
+		if group.tick then
+			pcall(task.cancel, group.tick)
+			group.tick = nil
+		end
+	end
 	self.operation = nil
 	return ok and finished == true
 end

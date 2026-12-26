@@ -212,11 +212,14 @@ function Bar.new(
 			feedbackBorder = feedback.stroke,
 			feedback = feedback.state,
 		})
+		button:SetAttribute("PFXLongHintDelay", true)
 		if hint then
 			hint(
 				button,
 				item.name
-					.. " channel · Click to isolate. Click again to show all. Right-click to toggle. Preview only."
+					.. " ("
+					.. item.letter
+					.. ") — Click to view only this channel. Right-click to hide or show it."
 			)
 		end
 		actions[button] = Action.bind(button, scope, input, context, generation, function()

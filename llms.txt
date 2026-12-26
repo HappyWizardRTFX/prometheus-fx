@@ -5,12 +5,12 @@
 ## Primary Documentation
 - [README.md](README.md): Human overview, 1-file installation (`PrometheusFX.rbxm`), real Roblox Studio screenshots, Quick Start, keyboard/mouse reference, and in-game `PFX` runtime v4 API examples.
 - [docs/AI_REFERENCE.md](docs/AI_REFERENCE.md): Complete code-level technical handbook written specifically for AI / LLM analysis and deep engineering reference. Covers every subsystem, exact mathematical formulas (`Fixed` / `Between` / `Either`, `Hold` slots, Lifetime `Either` dual-cohort arbitration, weighted cubic Bezier compiler, RGBA + Universal Alpha fallback), exact Roblox attributes/tags, limits, state machines, and source file map.
-- [RELEASE_NOTES.md](RELEASE_NOTES.md): Release 1.0.0 summary, BuildId, Runtime v30 / API v4 details, and SHA-256 verification sums.
+- [RELEASE_NOTES.md](RELEASE_NOTES.md): Release 1.1.0 (and 1.0.0) summary, BuildId, Runtime v32 / API v4 details, and SHA-256 verification sums.
 
 ## Key Source Entrypoints
 - [plugin.project.json](plugin.project.json): Rojo plugin build manifest (`PrometheusFX.rbxm`).
 - [runtime.project.json](runtime.project.json): Rojo standalone client runtime manifest (`PFX.rbxm`).
-- [src/shared/ProductIdentity.luau](src/shared/ProductIdentity.luau): Canonical product attributes, tags, settings keys, and runtime identity (`version = 30`).
+- [src/shared/ProductIdentity.luau](src/shared/ProductIdentity.luau): Canonical product attributes, tags, settings keys, and runtime identity (`version = 32`).
 - [src/shared/PropertyDefinitions.luau](src/shared/PropertyDefinitions.luau): Exact curve domain, tolerance, and backend contracts for `Size`, `Transparency`, `Squash`, `Color`, and `Brightness`.
 - [src/runtime/init.luau](src/runtime/init.luau): Public client runtime API v4 (`PFX.start`, `PFX.play`, `PFX.spawn`, `PFX.stop`, `PFX.shutdown`).
 - [src/runtime/Schema.luau](src/runtime/Schema.luau): Schedule schema v2 (`PFXSchedule`, `PFXStream2..8*`, `PFXBurst1..8*`, `PFXLifeEither`) and legacy v1 compatibility.

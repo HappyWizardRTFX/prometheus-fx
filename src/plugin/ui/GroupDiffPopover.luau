@@ -2,6 +2,7 @@
 local TweenService = game:GetService("TweenService")
 local Gui = require(script.Parent.Gui)
 local PanelScale = require(script.Parent.PanelScale)
+local Tooltip = require(script.Parent.Tooltip)
 local Scope = require(script.Parent.Scope)
 local Group = require(script.Parent.Parent.studio.GroupAuthoring)
 local Differences = require(script.Parent.Parent.studio.GroupDifferences)
@@ -187,7 +188,11 @@ function Popover.new(host: GuiObject, anchor: GuiObject, scope: Scope.Scope, act
 				ZIndex = 80,
 			})
 			button:SetAttribute("DifferenceKey", row.key)
-			button:SetAttribute("Hint", "Go to " .. row.label)
+			Tooltip.attach(
+				button,
+				"Go to " .. row.label .. " — Jump right to this setting so you can compare or change it.",
+				owned
+			)
 			local key = Gui.label(button, {
 				Name = "Key",
 				Text = row.label,
@@ -227,6 +232,11 @@ function Popover.new(host: GuiObject, anchor: GuiObject, scope: Scope.Scope, act
 				owned:track(use.Activated:Connect(function()
 					match(row)
 				end))
+				Tooltip.attach(
+					use,
+					"Match ★ — Copy the starred emitter's " .. row.label .. " to all selected emitters.",
+					owned
+				)
 			end
 		end
 		local footer = Gui.frame(frame, { Name = "Footer", BackgroundTransparency = 1, ZIndex = 80 })

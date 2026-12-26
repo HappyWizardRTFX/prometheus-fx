@@ -16,6 +16,7 @@ local Stack = require(script.Parent.EmitterStack)
 local RowFlow = require(script.Parent.RowFlow)
 local ScrollFieldClip = require(script.Parent.ScrollFieldClip)
 local Footer = require(script.Parent.EmitterFooter)
+local EmptyField = require(script.Parent.EmptyField)
 local Strip = require(script.Parent.TimelineStrip)
 local T = require(script.Parent.DesignTokens).colors
 local Schema = require(script.Parent.Parent.Runtime.Schema)
@@ -101,6 +102,8 @@ function View.new(
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Visible = false,
 	})
+	local empty = EmptyField.new(scroll, { variant = "Emitter" })
+	local wasEmpty = false
 	local layout: any = nil
 	local layouts: { [string]: { scope: Scope.Scope, view: any } } = {}
 	local currentLayout = ""
@@ -565,7 +568,7 @@ function View.new(
 			hasTarget = target ~= nil,
 			parentLabel = if grouped() then "selection" else binding:groupLabel(),
 			grouped = grouped(),
-			title = if target then target.Name else "Select an emitter",
+			title = if target then target.Name else "Emitter",
 			native = plain and not previewable,
 			hasTracks = if whole
 				then previewable
@@ -670,9 +673,24 @@ function View.new(
 			if showGroupPlay then binding.autoPlay else nil
 		)
 		place(gameRow.root, gameHeight, showGameRow)
-		place(status, 28, message ~= "")
+		local showEmpty = usable and target == nil and not grouped()
+		local showStatus = message ~= "" and not (showEmpty and message == "Select an emitter.")
+		place(status, 28, showStatus)
 		local overlay = math.max(0, (root:GetAttribute("BottomOverlayHeight") :: number?) or 0)
-		scroll.CanvasSize = UDim2.fromOffset(0, y + 8 + overlay)
+		empty.Visible = showEmpty
+		if showEmpty then
+			if not wasEmpty then
+				scroll.CanvasPosition = Vector2.zero
+			end
+			local topY = body.Position.Y.Offset + y
+			local emptyHeight = math.max(96, PanelScale.logicalSize(scroll).Y - topY - 12 - overlay)
+			empty.Position = UDim2.fromOffset(inset, topY)
+			empty.Size = UDim2.new(1, bodyOffset, 0, emptyHeight)
+			scroll.CanvasSize = UDim2.fromOffset(0, topY + emptyHeight + 8 + overlay)
+		else
+			scroll.CanvasSize = UDim2.fromOffset(0, y + 8 + overlay)
+		end
+		wasEmpty = showEmpty
 		popup.render()
 		paintTimer()
 		clipFields()

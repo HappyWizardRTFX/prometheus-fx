@@ -113,7 +113,7 @@ function Mouse.new(
 	diagnostics: TextButton
 )
 	local views: { [string]: any } = {}
-	local requestReset: () -> boolean = function()
+	local requestReset: (TextButton?) -> boolean = function(_anchor: TextButton?)
 		return false
 	end
 	local builtin: any = nil
@@ -597,12 +597,13 @@ function Mouse.new(
 		)
 		reset = resetButton
 		add(resetButton, 34)
-		requestReset = function()
+		requestReset = function(anchor: TextButton?)
 			if not input or not Gestures.changed(prefs.mouse) then
 				return false
 			end
+			local target = anchor or resetButton
 			return Confirm.get(input).show(
-				resetButton,
+				target,
 				"Reset mouse settings",
 				"Restore all mouse settings to their factory values?",
 				"Reset all",
@@ -615,7 +616,7 @@ function Mouse.new(
 					end
 					return true
 				end,
-				resetButton
+				target
 			)
 		end
 		Registry.control(
@@ -625,9 +626,13 @@ function Mouse.new(
 			resetButton.Text,
 			"Mouse",
 			"ResetBinding",
-			requestReset
+			function()
+				return requestReset()
+			end
 		)
-		scope:track(resetButton.Activated:Connect(requestReset))
+		scope:track(resetButton.Activated:Connect(function()
+			requestReset()
+		end))
 		local builtinCount = 0
 		for _, spec in Gestures.rows do
 			if spec.kind == "builtin" then
@@ -933,8 +938,9 @@ function Mouse.new(
 			return setBuiltinExpanded(value)
 		end,
 		choose = choose,
-		requestReset = function()
-			return requestReset()
+		requestReset = function(anchor: TextButton?)
+			ensure()
+			return requestReset(anchor)
 		end,
 		swap = function(id: string)
 			return resolve(id, "Swap")

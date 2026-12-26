@@ -10,6 +10,7 @@ local Tokens = require(script.Parent.DesignTokens).colors
 local Danger = require(script.Parent.DesignTokens).presets.dangerText
 local TextService = game:GetService("TextService")
 local EdgeMarker = require(script.Parent.FieldEdgeMarker)
+local Tooltip = require(script.Parent.Tooltip)
 local Row = {}
 export type Options = {
 	read: () -> number?,
@@ -45,6 +46,13 @@ function Row.new(parent: Frame, scope: Scope.Scope, input: Input.Input, options:
 		ZIndex = area.ZIndex + 3,
 	})
 	bar:SetAttribute("PFXCoordinateCanvas", "Chance")
+	bar:SetAttribute("HintOnly", true)
+	bar:SetAttribute("PFXLongHintDelay", true)
+	Tooltip.attach(
+		bar,
+		"Chance — Drag to set how often the left number is picked instead of the right number.",
+		scope
+	)
 	local track = Gui.frame(bar, {
 		Name = "Track",
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -170,6 +178,14 @@ function Row.new(parent: Frame, scope: Scope.Scope, input: Input.Input, options:
 		box:SetAttribute("PFXCoordinateCanvas", "Chance")
 		boxes[side] = box
 		box:SetAttribute("PFXOwnHoverStroke", true)
+		box:SetAttribute("PFXLongHintDelay", true)
+		Tooltip.attach(
+			box,
+			if side == 1
+				then "Left value chance — Percent chance to pick the first number."
+				else "Right value chance — Percent chance to pick the second number.",
+			scope
+		)
 		strokes[side] = Gui.stroke(box, Gui.tint("chipStroke", Tokens.chipStroke))
 		EdgeMarker.new(
 			box,

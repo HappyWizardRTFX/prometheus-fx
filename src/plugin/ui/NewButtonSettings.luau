@@ -3,7 +3,13 @@
 local Gui = require(script.Parent.Gui)
 local Cards = require(script.Parent.SettingsCards)
 local Scope = require(script.Parent.Scope)
+local Tooltip = require(script.Parent.Tooltip)
 local Settings = {}
+local menuOptionHints: { [string]: string } = {
+	List = "List — Open a vertical menu of presets and emitter types.",
+	Ring = "Ring — Open a fast radial pie menu around your cursor.",
+	Off = "Off — Do not open a menu on right-click.",
+}
 function Settings.new(parent: GuiObject, scope: Scope.Scope, choose: (string, string) -> boolean)
 	local root = Cards.new(parent, "NewButton", 72)
 	local title = Cards.label(root, "New button", 0, 16)
@@ -49,9 +55,10 @@ function Settings.new(parent: GuiObject, scope: Scope.Scope, choose: (string, st
 		local choices = Cards.choices(half, scope, name, spec.choices, 22, function(value)
 			choose(name, value)
 		end)
-		for _, button in choices.buttons do
+		for value, button in choices.buttons do
 			button.Size = UDim2.new(button.Size.X.Scale, -10, 0, 18)
 			Cards.masterTextSize(button, 7.5)
+			Tooltip.attach(button, menuOptionHints[value] or value, scope)
 		end
 		groups[name] = choices
 	end

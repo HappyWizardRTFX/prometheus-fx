@@ -186,6 +186,9 @@ function Shelf.new(
 		TextSize = 10,
 		TextColor3 = Tokens.colors.chipText,
 	})
+	if hint then
+		hint(showHidden, "Hidden gradients — Show or hide built-in gradients you hid earlier.", scope)
+	end
 	local saveButton = Gui.button(header, "", {
 		Name = "SaveCurrent",
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -198,8 +201,9 @@ function Shelf.new(
 	local saveCorner = saveButton:FindFirstChildOfClass("UICorner") :: UICorner
 	saveCorner.CornerRadius = UDim.new(0, 4)
 	local saveIcon = Icons.mount(saveButton, "Plus", Gui.colors.dim, 12)
+	saveButton:SetAttribute("PFXCompactHint", true)
 	if hint then
-		hint(saveButton, "Save current gradient to Mine", scope)
+		hint(saveButton, "Save gradient — Add the current color gradient to Mine.", scope)
 	end
 	local function layoutHeader()
 		local reserved = (if saveButton.Visible then 26 else 0)
@@ -233,6 +237,9 @@ function Shelf.new(
 		Visible = false,
 		ZIndex = 12,
 	})
+	if hint then
+		hint(undoButton, "Undo — Bring back the gradient you just hid.", scope)
+	end
 	local toastPadding = Instance.new("UIPadding")
 	toastPadding.Parent = message
 	local toastId: string? = nil
@@ -1813,6 +1820,14 @@ function Shelf.new(
 	end
 	scope:addCleanup(cancelName)
 	scope:addCleanup(cancelTabs)
+	local categoryHints: { [string]: string } = {
+		Fire = "Fire — Warm fire, spark and explosion gradients.",
+		Water = "Water — Cool water, ice and splash gradients.",
+		Smoke = "Smoke — Soft smoke, dust and cloud gradients.",
+		Magic = "Magic — Bright glowing spell and energy gradients.",
+		Gray = "Gray — Neutral black-to-white gradients for tinting.",
+		Mine = "Mine — Gradients you saved yourself.",
+	}
 	for i, name in { "Fire", "Water", "Smoke", "Magic", "Gray", "Mine" } do
 		local index = if i == 6 then 0 else i
 		local button = Gui.button(tabs, name, {
@@ -1823,13 +1838,14 @@ function Shelf.new(
 			TextTruncate = Enum.TextTruncate.AtEnd,
 		})
 		button:SetAttribute("Category", index)
+		button:SetAttribute("PFXLongHintDelay", true)
 		require(script.Parent.ButtonFeedback).attach(button, scope).presetHover()
 		button:SetAttribute("TabKey", PresetLayout.tabs[i])
 		local stroke = Gui.stroke(button, Gui.tint("accent", Gui.colors.accent, nil, true))
 		stroke.Name, stroke.Enabled = "DropTarget", false
 		categories[name] = button
 		if hint then
-			hint(button, name, scope)
+			hint(button, categoryHints[name] or name, scope)
 		end
 		bindButton(button, function()
 			return selectCategory(PresetLayout.tabs[i])

@@ -4,6 +4,7 @@ local Gui = require(script.Parent.Gui)
 local Scope = require(script.Parent.Scope)
 local PanelScale = require(script.Parent.PanelScale)
 local Cards = require(script.Parent.SettingsCards)
+local Tooltip = require(script.Parent.Tooltip)
 local Text = game:GetService("TextService")
 local danger = require(script.Parent.DesignTokens).presets.dangerText
 local View = {}
@@ -40,6 +41,16 @@ function View.new(row: GuiObject, scope: Scope.Scope, baseHeight: number, choose
 		Gui.corner(button, 4)
 		Gui.stroke(button, Gui.tint("border", Gui.colors.border))
 		buttons[id] = button
+		Tooltip.attach(
+			button,
+			if id == "Swap"
+				then "Swap — Give each action the other one's shortcut."
+				elseif
+					id == "TurnOff"
+				then "Turn the other off — Use this shortcut here and unbind the other action."
+				else "Cancel — Keep both shortcuts as they were.",
+			scope
+		)
 		scope:track(button.Activated:Connect(function()
 			choose(id)
 		end))

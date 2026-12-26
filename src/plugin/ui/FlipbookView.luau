@@ -13,6 +13,7 @@ local Geometry = require(script.Parent.TextureGeometry)
 local Grid = require(script.Parent.TextureGrid)
 local Tokens = require(script.Parent.DesignTokens)
 local Theme = require(script.Parent.ThemeRegistry)
+local Tooltip = require(script.Parent.Tooltip)
 local Properties = require(script.Parent.Parent.studio.FlipbookProperties)
 
 export type Record = (string, () -> boolean, () -> boolean, ((boolean) -> boolean)?) -> () -> boolean
@@ -298,6 +299,11 @@ function View.new(canvas: Frame, scope: Scope.Scope, input: Input.Input, ports: 
 			{ button = tile, stroke = Gui.stroke(tile, Gui.colors.accent), caption = tileLabel, icon = glyph }
 		)
 		optionButtons[option.layout.Name], layoutsByName[option.layout.Name] = tile, option.layout
+		Tooltip.attach(
+			tile,
+			option.caption .. " grid — Split the texture into a " .. option.caption .. " flipbook sheet.",
+			scope
+		)
 		table.insert(
 			gridChoices,
 			{ value = option.layout.Name, title = option.caption, icon = "LayoutCards" }
@@ -324,7 +330,9 @@ function View.new(canvas: Frame, scope: Scope.Scope, input: Input.Input, ports: 
 		TextSize = 11,
 		ZIndex = 64,
 	})
-	multiply:SetAttribute("Hint", "Set both grid dimensions")
+	multiply:SetAttribute("PFXCompactHint", true)
+	Tooltip.attach(multiply, "Square grid — Set columns and rows to the same number.", scope)
+	Tooltip.attach(custom, "Custom grid — Type your own columns and rows for this flipbook.", scope)
 	optionButtons.Custom = custom
 	table.insert(gridChoices, { value = "Custom", title = "Custom", icon = "LayoutCards" })
 	local customStroke = Gui.stroke(custom, Gui.colors.accent)

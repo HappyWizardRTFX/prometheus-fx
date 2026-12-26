@@ -36,6 +36,60 @@ local defaultClock: Clock = {
 function Tooltip.get(host: GuiBase2d): Controller?
 	return registry[host]
 end
+local pendingAutoPaints: { [GuiObject]: (boolean) -> () } = setmetatable({}, { __mode = "k" }) :: any
+local pendingAutoScopes: { [GuiObject]: Scope.Scope } = setmetatable({}, { __mode = "k" }) :: any
+function Tooltip.attach(
+	target: GuiObject,
+	fallback: string,
+	owner: Scope.Scope?,
+	paintHover: ((boolean) -> ())?
+)
+	target:SetAttribute("Hint", fallback)
+	target:SetAttribute("PFXAutoHint", true)
+	if paintHover then
+		pendingAutoPaints[target] = paintHover
+	end
+	if owner then
+		pendingAutoScopes[target] = owner
+	end
+	local function tryBind(): boolean
+		local cursor: Instance? = target
+		while cursor do
+			local controller = if cursor:IsA("GuiBase2d") then registry[cursor] else nil
+			if controller then
+				controller.register(
+					target,
+					(target:GetAttribute("Hint") :: string?) or fallback,
+					owner,
+					paintHover
+				)
+				return true
+			end
+			cursor = cursor.Parent
+		end
+		return false
+	end
+	if tryBind() then
+		return
+	end
+	local link: RBXScriptConnection? = nil
+	link = target.AncestryChanged:Connect(function()
+		if tryBind() and link then
+			link:Disconnect()
+			link = nil
+		end
+	end)
+	if owner then
+		owner:track(link :: RBXScriptConnection)
+	else
+		target.Destroying:Once(function()
+			if link then
+				link:Disconnect()
+				link = nil
+			end
+		end)
+	end
+end
 function Tooltip.gestures(
 	target: GuiObject,
 	zone: string,
@@ -154,6 +208,8 @@ function Tooltip.new(
 	})
 	local generation, enabled, badgeUntil = 0, true, 0
 	local cancel: (() -> ())? = nil
+	local autoHideCancel: (() -> ())? = nil
+	local dismissedTarget: GuiObject? = nil
 	local hovered: GuiObject? = nil
 	local current: GuiObject? = nil
 	local currentValue = ""
@@ -176,6 +232,12 @@ function Tooltip.new(
 		if cancel then
 			cancel()
 			cancel = nil
+		end
+	end
+	local function cancelAutoHide()
+		if autoHideCancel then
+			autoHideCancel()
+			autoHideCancel = nil
 		end
 	end
 	local function allowed(target: GuiObject): boolean
@@ -204,6 +266,7 @@ function Tooltip.new(
 	local function hide()
 		generation += 1
 		cancelDelay()
+		cancelAutoHide()
 		extent.Visible, body.Visible, caret.Visible = false, false, false
 		badgeUntil = 0
 		bodyHovered = false
@@ -212,6 +275,7 @@ function Tooltip.new(
 	end
 	local function clear()
 		hide()
+		dismissedTarget = nil
 		unwatchHover()
 		if hoveredStroke then
 			hoveredStroke.Enabled = false
@@ -393,6 +457,19 @@ function Tooltip.new(
 		currentSignature = signature
 		body.Visible, caret.Visible = true, true
 		extent.Visible = true
+		if not badge and not reflowing then
+			cancelAutoHide()
+			if not content.scroll.ScrollingEnabled then
+				local shownToken = generation
+				autoHideCancel = clock.after(Tokens.timing.tooltipAutoHide, function()
+					autoHideCancel = nil
+					if generation == shownToken and current == target and not currentBadge then
+						dismissedTarget = target
+						hideText()
+					end
+				end)
+			end
+		end
 	end
 	refreshContent = function()
 		if current and body.Visible then
@@ -416,10 +493,18 @@ function Tooltip.new(
 		frame = body,
 		caret = caret,
 		hide = function(restartDelay)
-			local entry = if restartDelay and hovered then entries[hovered] else nil
-			if entry then
-				entry.press()
+			if restartDelay then
+				dismissedTarget = nil
+				local entry = if hovered then entries[hovered] else nil
+				if entry then
+					entry.press()
+				else
+					hideText()
+				end
 			else
+				if hovered and clock.now() >= badgeUntil then
+					dismissedTarget = hovered
+				end
 				hideText()
 			end
 		end,
@@ -492,6 +577,7 @@ function Tooltip.new(
 				if hoveredPaint and hovered ~= target then
 					hoveredPaint(false)
 				end
+				dismissedTarget = nil
 				hovered = target
 				hoveredStroke, hoveredPaint = stroke, paintHover
 				if paintHover then
@@ -500,45 +586,57 @@ function Tooltip.new(
 				watchHover(target, stroke)
 				entry.press()
 			end
-			-- A stationary click starts a full new delay without clearing the hover
-			-- outline, invoking the hover painter twice or interrupting a wheel badge.
+			-- A stationary click hides the tooltip until the next fresh hover without clearing
+			-- the hover outline, invoking the hover painter twice or interrupting a wheel badge.
 			entry.press = function()
 				if hovered ~= target or lifetime.destroyed or clock.now() < badgeUntil then
 					return
 				end
 				hideText()
-				if hovered ~= target then
+				if hovered ~= target or dismissedTarget == target then
 					return
 				end
 				local token = generation
-				local requested = target:GetAttribute("HintDelay")
-				local delay = if type(requested) == "number" and requested == requested
-					then 2 * math.clamp(requested, 0, 5)
-					else Tokens.timing.tooltipDelay
-				local zone = target:GetAttribute("PFXGestureZone")
-				if target:GetAttribute("PFXShortcutHint") == true then
-					delay += 1
-				elseif
-					zone == "NumberField"
-					or zone == "NumberCaption"
-					or target:GetAttribute("PFXLongHintDelay") == true
-				then
-					delay *= 3
-				elseif zone == "Stop" or zone == "StopCapsule" then
-					delay *= 4
-				end
-				local multiplier = target:GetAttribute("PFXCurveFieldHintMultiplier")
-				if type(multiplier) == "number" and multiplier == multiplier and multiplier > 0 then
-					delay *= math.min(multiplier, 10)
+				local unavailable = not target.Active
+					or not target.Interactable
+					or target:GetAttribute("Disabled") == true
+				local compactHint = target:GetAttribute("PFXCompactHint") == true
+				local delay = Tokens.timing.tooltipDelay
+				if not unavailable and not compactHint then
+					local requested = target:GetAttribute("HintDelay")
+					local zone = target:GetAttribute("PFXGestureZone")
+					if target:GetAttribute("PFXShortcutHint") == true then
+						delay += 1
+					elseif zone == "Stop" or zone == "StopCapsule" then
+						delay *= 4
+					elseif zone == "NumberField" or zone == "NumberCaption" then
+						delay *= 3
+						local multiplier = target:GetAttribute("PFXCurveFieldHintMultiplier")
+						if type(multiplier) == "number" and multiplier == multiplier and multiplier > 0 then
+							delay *= math.min(multiplier, 10)
+						end
+					elseif target:GetAttribute("PFXLongHintDelay") == true then
+						delay *= 3
+					elseif type(requested) == "number" and requested == requested then
+						delay = 2 * math.clamp(requested, 0, 5)
+					end
 				end
 				cancel = clock.after(delay, function()
-					if token == generation and hovered == target and not lifetime.destroyed then
+					if
+						token == generation
+						and hovered == target
+						and dismissedTarget ~= target
+						and not lifetime.destroyed
+					then
 						cancel = nil
 						show(target, (target:GetAttribute("Hint") :: string?) or fallback)
 					end
 				end)
 			end
 			entry.leave = function()
+				if dismissedTarget == target then
+					dismissedTarget = nil
+				end
 				if paintHover then
 					paintHover(false)
 				end
@@ -568,6 +666,17 @@ function Tooltip.new(
 			entries[target] = entry
 			lifetime:track(target.MouseEnter:Connect(entry.enter))
 			lifetime:track(target.MouseLeave:Connect(entry.leave))
+			lifetime:track(target.InputBegan:Connect(function(event)
+				local kind = event.UserInputType
+				if
+					-- Any mouse button or touch press dismisses the hint (no gesture semantics).
+					(kind == Enum.UserInputType.Touch or string.match(kind.Name, "^MouseButton%d$") ~= nil)
+					and clock.now() >= badgeUntil
+				then
+					dismissedTarget = target
+					hideText()
+				end
+			end))
 			local function dispose()
 				if hovered == target or current == target then
 					clear()
@@ -583,6 +692,16 @@ function Tooltip.new(
 		end,
 	}
 	registry[host] = controller
+	for _, item in host:GetDescendants() do
+		if item:IsA("GuiObject") and item:GetAttribute("PFXAutoHint") == true then
+			controller.register(
+				item,
+				(item:GetAttribute("Hint") :: string?) or item.Name,
+				pendingAutoScopes[item],
+				pendingAutoPaints[item]
+			)
+		end
+	end
 	local watched: { [ScrollingFrame]: { RBXScriptConnection } } = {}
 	local function unwatch(object: Instance)
 		if object:IsA("ScrollingFrame") then

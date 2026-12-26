@@ -4,6 +4,7 @@ local Scope = require(script.Parent.Scope)
 local T = require(script.Parent.DesignTokens)
 local Input = require(script.Parent.InputAdapter)
 local Scale = require(script.Parent.PanelScale)
+local Tooltip = require(script.Parent.Tooltip)
 local Placement = require(script.Parent.PopoverPlacement)
 local Menu = {}
 Menu.height = 28
@@ -66,6 +67,7 @@ function Menu.new(
 	Menu.bind(root, action, scope, function()
 		return true
 	end)
+	Tooltip.attach(action, label .. " — Click to apply.", scope)
 	input:addModal(shield, root, scope)
 	local function close()
 		shield.Visible = false

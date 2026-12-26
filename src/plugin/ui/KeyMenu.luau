@@ -7,8 +7,16 @@ local Scope = require(script.Parent.Scope)
 local Names = require(script.Parent.Parent.editor.ShortcutNames)
 local Shape = require(script.Parent.Parent.editor.ShapeSelection)
 local Tokens = require(script.Parent.DesignTokens)
+local Tooltip = require(script.Parent.Tooltip)
 local Placement = require(script.Parent.PopoverPlacement)
 local Menu = {}
+local keyShapeHints: { [string]: string } = {
+	Auto = "Smooth — Curve bends smoothly through the point.",
+	Linear = "Linear — Straight line between points.",
+	Constant = "Step — Holds flat, then jumps at the next point.",
+	Break = "Broken — Left and right sides can bend at different angles.",
+	Weighted = "Tangents — Show handles so you can pull the curve angle and length.",
+}
 Menu.names = { "Auto", "Linear", "Constant", "Break", "Weighted" }
 function Menu.new(root: Frame, scope: Scope.Scope, choose: (string) -> (), bindings: { [string]: string }?)
 	local frame = Gui.scroller(root, {
@@ -130,6 +138,7 @@ function Menu.new(root: Frame, scope: Scope.Scope, choose: (string) -> (), bindi
 		table.insert(buttons, button)
 		table.insert(checks, check)
 		table.insert(hints, hint)
+		Tooltip.attach(button, keyShapeHints[name] or name, scope)
 		scope:track(button.MouseEnter:Connect(function()
 			hover(name)
 		end))

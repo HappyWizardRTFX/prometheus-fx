@@ -5,6 +5,7 @@ local Input = require(script.Parent.InputAdapter)
 local Resize = require(script.Parent.PopupResize)
 local PopupScale = require(script.Parent.PopupScale)
 local Action = require(script.Parent.ActionLease)
+local Tooltip = require(script.Parent.Tooltip)
 local Confirm = {}
 type Reply = (boolean) -> boolean?
 type Anchor = GuiObject | Vector2 | "Pointer"
@@ -76,6 +77,8 @@ local function build(input: Input.Input)
 	})
 	Gui.corner(yes, 5)
 	Gui.corner(no, 5)
+	Tooltip.attach(yes, "Confirm — Go ahead with this change.", scope)
+	Tooltip.attach(no, "Cancel — Close without changing anything.", scope)
 	local size = Vector2.new(360, 180)
 	local readSize: (() -> Vector2)? = nil
 	local saveSize: ((Vector2) -> ())? = nil

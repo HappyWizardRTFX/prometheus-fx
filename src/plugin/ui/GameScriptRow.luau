@@ -2,6 +2,7 @@
 local PanelScale = require(script.Parent.PanelScale)
 local Gui = require(script.Parent.Gui)
 local Tokens = require(script.Parent.DesignTokens).colors
+local Tooltip = require(script.Parent.Tooltip)
 local TextService = game:GetService("TextService")
 local Row = {}
 local function buttonWidth(text: string): number
@@ -30,6 +31,15 @@ function Row.new(parent: Frame)
 		TextSize = 12,
 		BackgroundColor3 = Gui.tint("selection", Tokens.selFill),
 	})
+	local actionHints: { [string]: string } = {
+		Missing = "Add script — Put the small PFX helper script into this place so bursts and Either work in game.",
+		Outdated = "Update script — Upgrade the PFX game script in this place to match this plugin.",
+		Incomplete = "Repair script — Restore the missing piece of the PFX game script.",
+		Modified = "Review — Check edits made to the PFX game script before replacing it.",
+		Conflict = "Show object — Select the object in Explorer that is blocking the PFX game script name.",
+		Permission = "Try again — Retry adding the script after allowing Script Injection in Manage Plugins.",
+	}
+	Tooltip.attach(add, actionHints.Missing)
 	local messages = {
 		Missing = "Needs the PFX game script in this place",
 		Current = "Plays with the PFX game script",
@@ -77,6 +87,7 @@ function Row.new(parent: Frame)
 			and actions[state] ~= nil
 			and not readOnly
 		add.Text = actions[state] or "Add script"
+		add:SetAttribute("Hint", actionHints[state] or actionHints.Missing)
 		add.Active = add.Visible and (state == "Conflict" or not game:GetService("RunService"):IsRunning())
 		if paintLayout == false then
 			return 0

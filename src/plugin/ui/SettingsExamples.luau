@@ -56,8 +56,9 @@ function Examples.new(
 		epoch += 1
 		hide()
 	end
-	local function show(id: string): boolean
-		local anchor: TextButton? = buttons[id]
+	local function show(id: string, custom: TextButton?): boolean
+		-- Search results anchor the same example card to their own row button.
+		local anchor: TextButton? = custom or buttons[id]
 		if not anchor then
 			return false
 		end
@@ -99,14 +100,14 @@ function Examples.new(
 		return true
 	end
 	local function dismiss(): boolean
-		local id, version = activeId, epoch
+		local id, version, anchor = activeId, epoch, active
 		if not id then
 			return false
 		end
 		hide()
 		if record then
 			record("Close Settings example", function()
-				return show(id)
+				return show(id, anchor)
 			end, function()
 				if activeId ~= id then
 					return false
@@ -119,12 +120,13 @@ function Examples.new(
 		end
 		return true
 	end
-	local function open(id: string): boolean
-		if active == buttons[id] and active ~= nil then
+	local function open(id: string, custom: TextButton?): boolean
+		local target = custom or buttons[id]
+		if active == target and active ~= nil then
 			return dismiss()
 		end
 		epoch += 1
-		return show(id)
+		return show(id, custom)
 	end
 	local function hit(id: string, event: InputObject?): boolean
 		local anchor: TextButton? = buttons[id]

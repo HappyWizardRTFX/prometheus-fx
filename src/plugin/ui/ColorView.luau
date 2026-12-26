@@ -317,6 +317,9 @@ function View.new(
 		"",
 		{ Name = "SelectedColor", Position = UDim2.fromOffset(50, 212), Size = UDim2.fromOffset(146, 26) }
 	)
+	if hint then
+		hint(swatch, "Point color — Click to pick a new color for the selected point.", scope)
+	end
 	local chip = Gui.frame(swatch, {
 		Name = "ColorChip",
 		Position = UDim2.fromOffset(4, 3),
@@ -353,8 +356,9 @@ function View.new(
 	local removeOutline = Icons.mount(remove, "RemovePoint", Gui.colors.text, 16)
 	local removeMinus = Icons.mount(remove, "RemovePointMinus", Gui.colors.text, 16)
 	removeMinus:SetAttribute("PFXUserColor", true)
+	remove:SetAttribute("PFXCompactHint", true)
 	if hint then
-		hint(remove, "Delete the selected point", scope)
+		hint(remove, "Delete point — Remove the selected color point from the gradient.", scope)
 	end
 	local function active(): (Session.Session?, Types.Key?)
 		local s = getSession()

@@ -75,7 +75,7 @@ function Rail.new(
 	local panel = rail.Parent :: GuiObject
 	local more, shield, menu, grid, flow =
 		Overflow.controls(panel, rail, "MoreRail", "RailMoreShield", "RailMoreMenu")
-	hint(more, "More")
+	hint(more, "More — Show left-bar buttons that did not fit.")
 	input:addModal(shield, menu)
 	local cachedSoloPosition = solo.Position
 	local function move(original: { string }, from: number, target: number, baseline: { string }?): boolean
@@ -270,10 +270,10 @@ function Rail.new(
 					and holder.Visible
 				label.Size = UDim2.fromOffset(m.w - 4, 12)
 			end
-			button:SetAttribute("HintSuppressed", module and captions and not inPopup)
-			if module and not captions then
-				hint(button, name)
-			end
+			local compactRail = not captions or inPopup
+			button:SetAttribute("HintSuppressed", nil)
+			button:SetAttribute("PFXCompactHint", compactRail)
+			button:SetAttribute("PFXLongHintDelay", not compactRail)
 		end
 		tucked = overflowed
 		oldPixels = m.pixels

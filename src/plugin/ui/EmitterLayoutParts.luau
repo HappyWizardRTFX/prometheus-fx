@@ -8,6 +8,7 @@ local Input = require(script.Parent.InputAdapter)
 local Context = require(script.Parent.EmitterContext)
 local Action = require(script.Parent.ActionLease)
 local T = require(script.Parent.DesignTokens).colors
+local Tooltip = require(script.Parent.Tooltip)
 local Registry = require(script.Parent.Parent.editor.CommandRegistry)
 local TextService = game:GetService("TextService")
 local SpawnModel = require(script.Parent.Parent.studio.SpawnModel)
@@ -76,6 +77,13 @@ function Parts.add(
 	)
 	Gui.corner(button, 5)
 	Gui.stroke(button, if stream then T.addStreamStroke else T.addBurstStroke)
+	Tooltip.attach(
+		button,
+		if stream
+			then "Add stream — Add another steady stream of particles (up to 8)."
+			else "Add burst — Add a sudden puff of particles (up to 8).",
+		scope
+	)
 	local group = Gui.frame(button, {
 		Size = UDim2.fromOffset(0, 28),
 		AutomaticSize = Enum.AutomaticSize.X,
