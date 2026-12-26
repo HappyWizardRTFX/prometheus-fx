@@ -23,6 +23,17 @@
 
 ---
 
+## What's New in v1.1.0
+
+- **Global Settings Search (`Ctrl+F` & Header Search Icon):** Search across all 8 settings groups from one bar with Highlight matches and live inline editing (toggles, dropdowns, live keybind recording, and confirmed resets).
+- **Plain-English Tooltips & Theme-Reactive Empty States:** Clear hover tooltips on every button (including icon-only / compact UI) with smart hover delays and auto-hide, plus dedicated `Select an emitter` canvases for Curves, Texture, and Emitter across Dark Custom, Light, and Studio themes.
+- **Deep `Either` Reliability Fixes (Bundled Runtime `v32`):** Preserves fractional stream carry on live edits across `Stream 1..8`, eliminates `t = 0` Burst double-fire, preserves exact `Lifetime Either` side on A/B edits, keeps Group Preview `Either` live while holding a drag, fixes `Burst -> Stream` preview stalling, and installs the bundled `PFX v32` runtime on the same frame for instant Play.
+- **Small-Window Theme & `Paths` Polish:** Fixed the top bar and divider staying grey in small layouts, and added active Highlight pills + bright icons for enabled `Paths` and `Solo` rows in the compact module menu.
+
+Full changelog & SHA-256 checksums: [**Release v1.1.0**](https://github.com/HappyWizardRTFX/prometheus-fx/releases/tag/v1.1.0) · [**RELEASE_NOTES.md**](RELEASE_NOTES.md)
+
+---
+
 ## Why Prometheus FX
 
 Make a spark flare, hang in the air, then fade. In Roblox Studio, tuning a `ParticleEmitter` usually means juggling tiny popup sequence windows, manual scripts for bursts, and blind texture IDs. **Prometheus FX** brings ideas from more than seven AAA game engines into one fast, customizable Roblox Studio panel:
