@@ -23,14 +23,17 @@
 
 ---
 
-## What's New in v1.1.0
+## What's New in v1.2.0
 
-- **Global Settings Search (`Ctrl+F` & Header Search Icon):** Search across all 8 settings groups from one bar with Highlight matches and live inline editing (toggles, dropdowns, live keybind recording, and confirmed resets).
-- **Plain-English Tooltips & Theme-Reactive Empty States:** Clear hover tooltips on every button (including icon-only / compact UI) with smart hover delays and auto-hide, plus dedicated `Select an emitter` canvases for Curves, Texture, and Emitter across Dark Custom, Light, and Studio themes.
-- **Deep `Either` Reliability Fixes (Bundled Runtime `v32`):** Preserves fractional stream carry on live edits across `Stream 1..8`, eliminates `t = 0` Burst double-fire, preserves exact `Lifetime Either` side on A/B edits, keeps Group Preview `Either` live while holding a drag, fixes `Burst -> Stream` preview stalling, and installs the bundled `PFX v32` runtime on the same frame for instant Play.
-- **Small-Window Theme & `Paths` Polish:** Fixed the top bar and divider staying grey in small layouts, and added active Highlight pills + bright icons for enabled `Paths` and `Solo` rows in the compact module menu.
+- **Solo you can trust:** the eyes and the Solo button always show what really plays, Solo works again right after you release an emitter, and a Loop keeps every emitter when you turn Solo on and off.
+- **Group Loop stays together:** editing one emitter no longer restarts the others, and emitters of different length no longer drift apart.
+- **Vanish edits apply at once:** move **Vanish** to an earlier moment while the effect plays and the particles clear, in the preview and in the game (bundled Runtime `v33`).
+- **Quick New:** pressing **New** several times in a row creates an effect every time.
+- **Color opens about four times faster** the first time you use it.
+- **Clearer texture import:** skipped files are named with the reason, and the first upload explains the Studio permission it needs.
+- **Easier to read source:** the 7,000-line `App.luau` is now about 160 lines plus small modules with one job each.
 
-Full changelog & SHA-256 checksums: [**Release v1.1.0**](https://github.com/HappyWizardRTFX/prometheus-fx/releases/tag/v1.1.0) · [**RELEASE_NOTES.md**](RELEASE_NOTES.md)
+Full changelog & SHA-256 checksums: [**Release v1.2.0**](https://github.com/HappyWizardRTFX/prometheus-fx/releases/tag/v1.2.0) · [**RELEASE_NOTES.md**](RELEASE_NOTES.md)
 
 ---
 
@@ -81,14 +84,14 @@ Free. Open source (MIT). No license keys, telemetry, or subscriptions.
 
 ### Option 2 — Manual 1-File Install (`PrometheusFX.rbxm`, 10 Seconds)
 
-You only need **one file** (`PrometheusFX.rbxm` or `PrometheusFX-1.1.0.rbxm`). It contains the entire Studio plugin and the bundled `PFX` game runtime (`v32`).
+You only need **one file** (`PrometheusFX.rbxm` or `PrometheusFX-1.2.0.rbxm`). It contains the entire Studio plugin and the bundled `PFX` game runtime (`v33`).
 
 1. Download **`PrometheusFX.rbxm`** from the [**Latest Release**](https://github.com/HappyWizardRTFX/prometheus-fx/releases/latest) *(optionally verify its checksum against `SHA256SUMS.txt`)*.
 2. Open **Roblox Studio** → go to the **Plugins** tab → click **Plugins Folder** *(this opens `%LOCALAPPDATA%\Roblox\Plugins` on Windows or `~/Documents/Roblox/Plugins` on macOS)*.
 3. Drop **`PrometheusFX.rbxm`** into that folder and restart Roblox Studio.
 4. Click **Prometheus FX → Editor** in the **Plugins** tab.
 
-> **Updating later:** if installed from the Creator Store, updates arrive automatically in Studio's **Manage Plugins**. For manual installs, close Roblox Studio, replace `PrometheusFX.rbxm` in the Plugins Folder, and reopen Studio. Your saved curves, presets, and settings are preserved automatically.
+> **Updating later:** if installed from the Creator Store, updates arrive automatically in Studio's **Manage Plugins**. For manual installs, close Roblox Studio, replace `PrometheusFX.rbxm` in the Plugins Folder, and reopen Studio. Your saved curves, presets, and settings are preserved automatically. If a place already contains the PFX game script, open **Emitter → In game** and click **Update script** to bring it to `v33`.
 
 ---
 
@@ -165,4 +168,5 @@ This section is only for contributors who want to edit the Luau source code and 
 - **Discord:** https://discord.com/invite/CFetBqyBqG
 - **YouTube:** https://www.youtube.com/@HappyWizardRTFX
 - **Release Notes:** [`RELEASE_NOTES.md`](RELEASE_NOTES.md)
+- **Made by:** HappyWizardRTFX, with the help of Codex / ChatGPT (OpenAI), Claude (Anthropic) and Antigravity (Google)
 - **License:** [MIT](LICENSE) · Third-party Unicode data notices in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)

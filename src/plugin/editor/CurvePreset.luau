@@ -7,8 +7,11 @@ local Store = require(script.Parent.Parent.studio.DocumentStore)
 local Constraint = require(script.Parent.EnvelopeConstraint)
 local Grid = require(script.Parent.CurveGrid)
 local Safe = require(script.Parent.Parent.studio.SafePayload)
+
 local Preset = {}
+
 export type Data = { version: number, keys: { { any } }, mirrorMin: number, mirrorMax: number }
+
 local domain = { kind = "ParticleAge01", min = 0, max = 1, unit = "normalized particle age" }
 function Preset.curve(raw: any): (Types.ScalarCurve?, string?)
 	if
@@ -26,6 +29,7 @@ function Preset.curve(raw: any): (Types.ScalarCurve?, string?)
 	then
 		return nil, "Unsupported saved curve; original preserved"
 	end
+
 	local keys: { Types.Key } = {}
 	for i, tuple in raw.keys do
 		if
@@ -43,6 +47,7 @@ function Preset.curve(raw: any): (Types.ScalarCurve?, string?)
 		then
 			return nil, "Invalid saved curve key; original preserved"
 		end
+
 		table.insert(
 			keys,
 			{
@@ -59,16 +64,19 @@ function Preset.curve(raw: any): (Types.ScalarCurve?, string?)
 			} :: Types.Key
 		)
 	end
+
 	local curve = { id = "saved", domain = table.clone(domain), keys = keys }
 	local invalid = Curve.validate(curve, 256)
 	return if invalid then nil else curve, invalid
 end
+
 function Preset.capture(doc: Types.Document, definition: Types.PropertyDefinition): (Data?, string?)
 	local checked, problem = Store.validate(doc, definition)
 	local original = doc.source.channels.value
 	if not checked or definition.valueType ~= "Scalar" or not original then
 		return nil, problem or "Open an editable numeric curve first"
 	end
+
 	local curve, span = Curve.copy(original), definition.domain.max - definition.domain.min
 	local keys: { { any } } = {}
 	for _, key in curve.keys do
@@ -87,39 +95,49 @@ function Preset.capture(doc: Types.Document, definition: Types.PropertyDefinitio
 		}
 		table.insert(keys, tuple)
 	end
+
 	curve.domain = table.clone(domain)
 	local lo, hi = Curve.range(curve, 0, 1)
 	if not Curve.finite(lo) or not Curve.finite(hi) or not Curve.finite(hi - lo) then
 		return nil, "Cannot determine finite saved curve bounds"
 	end
+
 	local mirrorMin, mirrorMax = lo, hi
+
 	if lo >= 0 and hi <= 1 then
 		mirrorMin, mirrorMax = 0, 1
 	elseif lo == hi then
 		mirrorMin, mirrorMax = math.min(0, lo), math.max(0, hi)
 	end
+
 	local data = { version = 1, keys = keys, mirrorMin = mirrorMin, mirrorMax = mirrorMax }
 	if #Http:JSONEncode(data) > definition.maxDocumentBytes then
 		return nil, "Saved curve exceeds 64 KiB"
 	end
+
 	local valid, invalid = Preset.curve(data)
 	return if valid then data else nil, invalid
 end
+
 function Preset.canonical(data: Data): string
 	-- Array order is fixed. Names, generated IDs and display samples do not participate.
 	local fields: { any } = { data.version, data.keys, data.mirrorMin, data.mirrorMax }
 	return Http:JSONEncode(fields)
 end
+
 function Preset.mirror(data: Data): Data
 	local result: Data =
 		{ version = data.version, keys = {}, mirrorMin = data.mirrorMin, mirrorMax = data.mirrorMax }
+
 	for _, tuple in data.keys do
 		local key = table.clone(tuple)
 		key[2], key[5], key[6] = data.mirrorMin + (data.mirrorMax - key[2]), -key[5], -key[6]
 		table.insert(result.keys, key)
 	end
+
 	return result
 end
+
 function Preset.apply(
 	data: Data,
 	definition: Types.PropertyDefinition,
@@ -131,17 +149,21 @@ function Preset.apply(
 	if not value or definition.valueType ~= "Scalar" then
 		return nil, problem or "Numeric curves only"
 	end
+
 	if mirrored then
 		local reflected, invalid = Preset.curve(Preset.mirror(data))
 		if not reflected then
 			return nil, invalid
 		end
+
 		value = reflected
 	end
+
 	local lo, hi = Curve.range(value, 0, 1)
 	if not Curve.finite(lo) or not Curve.finite(hi) then
 		return nil, "Cannot determine finite curve bounds"
 	end
+
 	local normalized = lo < (ValueRange.minimum(definition) or -math.huge)
 		or hi > (ValueRange.maximum(definition) or math.huge)
 	if normalized then
@@ -149,6 +171,7 @@ function Preset.apply(
 		if not Curve.finite(span) then
 			return nil, "Curve range exceeds the numeric format"
 		end
+
 		if span == 0 then
 			for _, key in value.keys do
 				key.value = math.clamp(
@@ -165,12 +188,14 @@ function Preset.apply(
 			then
 				return nil, "The standard curve range is unavailable for this property"
 			end
+
 			for _, key in value.keys do
 				key.value, key.inSlope, key.outSlope =
 					(key.value - lo) / span, key.inSlope / span, key.outSlope / span
 			end
 		end
 	end
+
 	local d = definition.domain
 	local timeSpan = d.max - d.min
 	value.domain, value.id = table.clone(d), Store.id()
@@ -178,14 +203,17 @@ function Preset.apply(
 		key.id, key.t = Store.id(), d.min + key.t * timeSpan
 		key.inSlope, key.outSlope = key.inSlope / timeSpan, key.outSlope / timeSpan
 	end
+
 	local envelope = Curve.copy(value)
 	envelope.id = Store.id()
 	for _, key in envelope.keys do
 		key.value, key.inSlope, key.outSlope = 0, 0, 0
 	end
+
 	if preserveEnvelope and source and source.channels.envelope then
 		local original = source.channels.envelope
 		local times, ids, seen = {}, {}, {}
+
 		for _, curve in { value, original } do
 			for _, key in curve.keys do
 				if not seen[key.t] then
@@ -194,20 +222,26 @@ function Preset.apply(
 				end
 			end
 		end
+
 		table.sort(times)
+
 		if #times > definition.maxAuthorKeys then
 			return nil, "Preserving Envelope would exceed 256 author keys"
 		end
+
 		for _ in times do
 			table.insert(ids, Store.id())
 		end
+
 		local refined, invalid = Grid.refine(value, times, ids)
 		local band, bandError = Grid.refine(original, times, ids)
 		if not refined or invalid or not band or bandError then
 			return nil, invalid or bandError
 		end
+
 		value, envelope = refined, band
 	end
+
 	local doc: Types.Document = {
 		schema = 2,
 		id = Store.id(),
@@ -215,13 +249,16 @@ function Preset.apply(
 		source = { kind = "NativeEnvelope", channels = { value = value, envelope = envelope } },
 	}
 	local valid, invalid = Store.validate(doc, definition)
+
 	if not valid then
 		return nil, invalid
 	end
+
 	local proof = Constraint.certify(doc.source, definition)
 	if proof.status == "Unproven" then
 		return nil, proof.message or "Cannot certify curve bounds"
 	end
+
 	if proof.status ~= "Valid" then
 		if
 			not Constraint.repairEnvelope(envelope)
@@ -230,11 +267,14 @@ function Preset.apply(
 			return nil, "Cannot certify the preserved Envelope."
 		end
 	end
+
 	local encoded, encodingError =
 		Store.encode(doc, { backend = "NativeNumberSequence", points = {} }, definition, true)
 	if not encoded then
 		return nil, encodingError
 	end
+
 	return doc, nil, normalized
 end
+
 return Preset

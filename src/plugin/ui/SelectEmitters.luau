@@ -6,6 +6,7 @@ local Input = require(script.Parent.InputAdapter)
 local Action = require(script.Parent.ActionLease)
 local Confirm = require(script.Parent.ConfirmDialog)
 local Selector = require(script.Parent.Parent.studio.ExplorerSelect)
+
 local Menu = {}
 function Menu.new(
 	_host: Frame,
@@ -22,6 +23,7 @@ function Menu.new(
 	button.AnchorPoint = Vector2.new(0, 1)
 	Icons.mount(button, "SelectEmitters", Gui.colors.muted, 16)
 	button:SetAttribute("PFXOwnHoverStroke", true)
+
 	local caption = Gui.label(rail, {
 		Name = "SelectLabel",
 		Text = "Select",
@@ -29,6 +31,7 @@ function Menu.new(
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Size = UDim2.fromOffset(40, 12),
 	})
+
 	hint(button, "Select nearby emitters. Right-click to return to the last single emitter.")
 	local epoch = 0
 	local pending: Selector.Snapshot? = nil
@@ -36,18 +39,21 @@ function Menu.new(
 	local message = ""
 	local dialog = Confirm.get(input)
 	local owner = { closed = false, message = "", emit = function() end }
+
 	local function discardPrepared()
 		if releasePrepared then
 			releasePrepared()
 			releasePrepared = nil
 		end
 	end
+
 	local function close()
 		epoch += 1
 		pending = nil
 		discardPrepared()
 		dialog.dismiss(button)
 	end
+
 	local confirmSnapshot: (Selector.Snapshot) -> boolean
 	confirmSnapshot = function(snapshot: Selector.Snapshot): boolean
 		local generation = epoch
@@ -63,36 +69,48 @@ function Menu.new(
 				if owner.closed or generation ~= epoch then
 					return false
 				end
+
 				pending = nil
+
 				if not accepted then
 					discardPrepared()
 					return true
 				end
+
 				local cleanup = releasePrepared
 				releasePrepared = nil
 				local ok, applied, fresh, problem, changed = pcall(controller.apply, controller, snapshot)
+
 				if cleanup then
 					cleanup()
 				end
+
 				if not ok then
 					error(applied, 0)
 				end
+
 				message = problem
+
 				if fresh then
 					return confirmSnapshot(fresh)
 				end
+
 				if feedback then
 					feedback(message, changed == true, button)
 				end
+
 				return applied
 			end,
 			button
 		)
+
 		if shown and prepareSelection then
 			releasePrepared = prepareSelection(snapshot, count)
 		end
+
 		return shown
 	end
+
 	local function request(mode: string): boolean
 		if
 			owner.closed
@@ -101,27 +119,35 @@ function Menu.new(
 		then
 			return false
 		end
+
 		local snapshot = controller:capture(mode)
 		if not snapshot then
 			return false
 		end
+
 		if #(snapshot.selection or snapshot.members) > 2000 and not controller:already(snapshot) then
 			return confirmSnapshot(snapshot)
 		end
+
 		local applied, fresh, problem, changed = controller:apply(snapshot)
 		message = problem
+
 		if fresh then
 			return confirmSnapshot(fresh)
 		end
+
 		if feedback then
 			feedback(message, changed == true, button)
 		end
+
 		return applied
 	end
+
 	local function press(event: InputObject): boolean
 		if not Input.isPress(event.UserInputType) or input:isBlocked(event, button) then
 			return false
 		end
+
 		local mode = if input:matches("selectAll", event, "click", button)
 			then "All"
 			elseif input:matches("selectNear", event, "click", button) then "Parent"
@@ -130,6 +156,7 @@ function Menu.new(
 		if mode == nil or not input:claimPress(event) then
 			return false
 		end
+
 		local generation = epoch
 		input:begin(event, button, function() end, function(cancelled)
 			if
@@ -141,8 +168,10 @@ function Menu.new(
 				request(mode)
 			end
 		end)
+
 		return true
 	end
+
 	scope:track(button.InputBegan:Connect(press))
 	Action.bind(
 		button,
@@ -165,12 +194,14 @@ function Menu.new(
 			return event.UserInputType == Enum.UserInputType.Keyboard
 		end
 	)
+
 	scope:track(input.widget.WindowFocusReleased:Connect(close))
 	scope:addCleanup(function()
 		close()
 		owner.closed = true
 		controller:close()
 	end)
+
 	return {
 		button = button,
 		caption = caption,
@@ -178,12 +209,15 @@ function Menu.new(
 		press = press,
 		close = close,
 		request = request,
+
 		pending = function()
 			return pending
 		end,
+
 		message = function()
 			return message
 		end,
 	}
 end
+
 return Menu

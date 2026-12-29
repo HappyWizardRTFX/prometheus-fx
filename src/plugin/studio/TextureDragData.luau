@@ -1,5 +1,6 @@
 --!strict
 local TextureId = require(script.Parent.TextureId)
+
 local DragData = {}
 
 function DragData.content(uri: string?, legacy: string): TextureId.TextureRef?
@@ -10,18 +11,23 @@ local function fromInstance(source: Instance, depth: number?): TextureId.Texture
 	if not source:IsDescendantOf(game) then
 		return nil
 	end
+
 	local function portable(field: string, legacy: string): TextureId.TextureRef?
 		local ok, uri = pcall(function(): string?
 			return (source :: any)[field].Uri
 		end)
+
 		return DragData.content(if ok then uri else nil, legacy)
 	end
+
 	local function legacy(field: string): string
 		local ok, value = pcall(function(): any
 			return (source :: any)[field]
 		end)
+
 		return if ok and type(value) == "string" then value else ""
 	end
+
 	-- Decal and Texture keep their image in TextureContent (legacy Texture).
 	if source:IsA("Decal") then
 		return portable("TextureContent", legacy("Texture"))
@@ -41,6 +47,7 @@ local function fromInstance(source: Instance, depth: number?): TextureId.Texture
 	elseif source:IsA("SpecialMesh") then
 		return portable("TextureContent", legacy("TextureId"))
 	end
+
 	-- A part, attachment, model or folder whose 3D texture-bearing descendants share one texture uses it.
 	if
 		(depth or 0) == 0
@@ -56,6 +63,7 @@ local function fromInstance(source: Instance, depth: number?): TextureId.Texture
 		if #descendants > 128 then
 			return nil
 		end
+
 		for _, descendant in descendants do
 			if
 				descendant:IsA("Decal")
@@ -70,12 +78,15 @@ local function fromInstance(source: Instance, depth: number?): TextureId.Texture
 					if found and found ~= image then
 						return nil
 					end
+
 					found = image
 				end
 			end
 		end
+
 		return found
 	end
+
 	return nil
 end
 
@@ -84,6 +95,7 @@ function DragData.instance(source: Instance?): TextureId.TextureRef?
 	if not source then
 		return nil
 	end
+
 	local ok, image = pcall(fromInstance, source)
 	return if ok then image else nil
 end
@@ -94,11 +106,14 @@ function DragData.image(payload: any): TextureId.TextureRef?
 	then
 		return nil
 	end
+
 	local data = payload.Data
 	if typeof(data) == "Instance" then
 		return fromInstance(data)
 	end
+
 	local mime = payload.MimeType
+
 	-- Studio Toolbox emits the asset URL MIME type for insertion drags.
 	if
 		(mime ~= "text/plain" and mime ~= "text/uri-list" and mime ~= "text/x-roblox-asset-url")
@@ -107,6 +122,7 @@ function DragData.image(payload: any): TextureId.TextureRef?
 	then
 		return nil
 	end
+
 	if mime == "text/uri-list" then
 		for line in data:gmatch("[^\r\n]+") do
 			local uri = line:match("^%s*([%a][%w+%.%-]*://%S+)%s*$")
@@ -115,8 +131,10 @@ function DragData.image(payload: any): TextureId.TextureRef?
 				return image
 			end
 		end
+
 		return nil
 	end
+
 	return TextureId.parse(data)
 end
 

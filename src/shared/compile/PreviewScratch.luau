@@ -1,8 +1,11 @@
 --!strict
 -- Private numeric workspace. Returned artifacts never retain these mutable points.
 local Types = require(script.Parent.Parent.Types)
+
 local Scratch = {}
+
 export type Entry = { index: number, version: number, error: number }
+
 export type Workspace = {
 	before: { number },
 	after: { number },
@@ -16,6 +19,7 @@ export type Workspace = {
 	entryUsed: number,
 	pointUsed: number,
 }
+
 function Scratch.new(): Workspace
 	return {
 		before = {},
@@ -31,6 +35,7 @@ function Scratch.new(): Workspace
 		pointUsed = 0,
 	}
 end
+
 function Scratch.begin(workspace: Workspace)
 	table.clear(workspace.before)
 	table.clear(workspace.after)
@@ -39,8 +44,10 @@ function Scratch.begin(workspace: Workspace)
 	table.clear(workspace.heap)
 	table.clear(workspace.free)
 	table.clear(workspace.samples)
+
 	workspace.entryUsed, workspace.pointUsed = 0, 0
 end
+
 function Scratch.point(workspace: Workspace): Types.NativePoint
 	workspace.pointUsed += 1
 	local point = workspace.points[workspace.pointUsed]
@@ -48,8 +55,10 @@ function Scratch.point(workspace: Workspace): Types.NativePoint
 		point = { t = 0, value = 0, envelope = 0 }
 		workspace.points[workspace.pointUsed] = point
 	end
+
 	return point
 end
+
 function Scratch.entry(workspace: Workspace): Entry
 	workspace.entryUsed += 1
 	local entry = workspace.entries[workspace.entryUsed]
@@ -57,21 +66,26 @@ function Scratch.entry(workspace: Workspace): Entry
 		entry = { index = 0, version = 0, error = 0 }
 		workspace.entries[workspace.entryUsed] = entry
 	end
+
 	return entry
 end
+
 function Scratch.finish(workspace: Workspace)
 	for i = #workspace.points, workspace.pointUsed + 1, -1 do
 		workspace.points[i] = nil
 	end
+
 	for i = #workspace.entries, workspace.entryUsed + 1, -1 do
 		workspace.entries[i] = nil
 	end
 end
+
 function Scratch.clear(workspace: Workspace)
 	Scratch.begin(workspace)
 	table.clear(workspace.points)
 	table.clear(workspace.entries)
 end
+
 function Scratch.stats(workspace: Workspace)
 	return {
 		pointSlots = #workspace.points,
@@ -80,4 +94,5 @@ function Scratch.stats(workspace: Workspace)
 		boundary = "Counts of retained internal Lua records; not total engine/GPU memory or gross allocation.",
 	}
 end
+
 return Scratch

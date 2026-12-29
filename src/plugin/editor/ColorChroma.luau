@@ -3,6 +3,7 @@
 -- HSL has no hue at L = 0 or L = 1, so Brightness gestures reuse the last
 -- chromatic hue of that exact stop. Every stop keeps its own memory.
 local ColorMath = require(script.Parent.ColorMath)
+
 local Chroma = {}
 local memory: { [string]: { h: number, s: number } } = {}
 local count = 0
@@ -25,13 +26,16 @@ function Chroma.resolve(keyId: string, color: Color3, docId: string?): (number, 
 				count = 1
 			end
 		end
+
 		memory[slot] = { h = hue, s = saturation }
 		return hue, saturation, lightness
 	end
+
 	local saved = memory[slot]
 	if saved and (lightness <= 1e-4 or lightness >= 1 - 1e-4) then
 		return saved.h, saved.s, lightness
 	end
+
 	return hue, saturation, lightness
 end
 
@@ -46,6 +50,7 @@ end
 
 function Chroma.forgetDocument(docId: string)
 	local prefix = docId .. ":"
+
 	for key in memory do
 		if string.sub(key, 1, #prefix) == prefix then
 			memory[key] = nil

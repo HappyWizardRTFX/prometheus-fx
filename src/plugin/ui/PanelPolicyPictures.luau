@@ -16,7 +16,9 @@ function Pictures.mount(buttons: { [string]: TextButton }, scope: Scope.Scope, p
 	if not ok then
 		return
 	end
+
 	scope:addCleanup(atlas.close)
+
 	local observer = Theme.observe(parent, function()
 		if not scope.destroyed then
 			atlas.paint(frames, palette.resolve)
@@ -25,11 +27,13 @@ function Pictures.mount(buttons: { [string]: TextButton }, scope: Scope.Scope, p
 	if observer then
 		scope:track(observer)
 	end
+
 	for i, id in names do
 		local button = buttons[id]
 		local title = button.Text
 		button.Text = ""
 		button.Size = UDim2.new(1 / 3, -10, 0, 103)
+
 		local art = Instance.new("ImageLabel")
 		art.Name, art.BackgroundTransparency, art.ImageContent = "Preview", 1, Content.fromObject(atlas.image)
 		art.ImageRectSize, art.ImageRectOffset = Vector2.new(240, 116), Vector2.new(0, (i - 1) * 116)
@@ -46,6 +50,7 @@ function Pictures.mount(buttons: { [string]: TextButton }, scope: Scope.Scope, p
 			Size = UDim2.new(1, -8, 0, if id == "HideEmpty" then 37 else 18),
 			ZIndex = art.ZIndex,
 		})
+
 		if id ~= "HideEmpty" then
 			Gui.label(button, {
 				Name = "Detail",
@@ -61,4 +66,5 @@ function Pictures.mount(buttons: { [string]: TextButton }, scope: Scope.Scope, p
 		end
 	end
 end
+
 return Pictures

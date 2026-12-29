@@ -5,6 +5,7 @@ local Scope = require(script.Parent.Scope)
 local Accent = require(script.Parent.AccentPalette)
 local Palette = require(script.Parent.LightPalette)
 local Defaults = require(script.Parent.Parent.editor.NewEffectDefaults)
+
 local Brightness = {}
 local steps = Palette.steps
 function Brightness.new(
@@ -25,8 +26,10 @@ function Brightness.new(
 	local label = Cards.label(row, "Brightness", 0, 40)
 	label.Size, label.TextSize = UDim2.fromOffset(70, 40), 12
 	label.TextColor3, label.TextYAlignment = Gui.colors.muted, Enum.TextYAlignment.Center
+
 	local buttons: { [string]: TextButton } = {}
 	local paints: { (Palette.Step, Accent.Id, Defaults.Tint) -> () } = {}
+
 	for index, step in steps do
 		local i = index - 1
 		local button = Gui.button(row, "", {
@@ -36,6 +39,7 @@ function Brightness.new(
 			ZIndex = 93,
 		})
 		Gui.corner(button, 6)
+
 		local stroke = Gui.stroke(button, Gui.tint("accent", Gui.colors.accent, nil, true), 2)
 		local colors = Palette.roles(step)
 		local paper = Gui.frame(button, {
@@ -47,7 +51,9 @@ function Brightness.new(
 			ZIndex = 94,
 		})
 		paper:SetAttribute("PFXFixedPalette", true)
+
 		Gui.corner(paper, 3)
+
 		local card = Gui.frame(paper, {
 			Name = "Card",
 			Position = UDim2.fromOffset(4, 3),
@@ -57,6 +63,7 @@ function Brightness.new(
 			ZIndex = 95,
 		})
 		Gui.corner(card, 2)
+
 		Gui.frame(card, {
 			Name = "Line",
 			Position = UDim2.fromOffset(4, 2),
@@ -65,6 +72,7 @@ function Brightness.new(
 			Interactable = false,
 			ZIndex = 96,
 		})
+
 		local accent = Gui.frame(card, {
 			Name = "Accent",
 			Position = UDim2.fromOffset(4, 6),
@@ -73,6 +81,7 @@ function Brightness.new(
 			Interactable = false,
 			ZIndex = 96,
 		})
+
 		local name = Gui.label(button, {
 			Name = "Name",
 			Text = step,
@@ -83,6 +92,7 @@ function Brightness.new(
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 94,
 		})
+
 		table.insert(paints, function(active, id, custom)
 			local selected = active == step
 			stroke.Enabled = selected
@@ -91,25 +101,32 @@ function Brightness.new(
 			Gui.paint(name, "TextColor3", if selected then Gui.colors.accent else Gui.colors.text)
 			accent.BackgroundColor3 = Accent.rehue(colors.accent, id, custom)
 		end)
+
 		buttons[step] = button
 		scope:track(button.Activated:Connect(function()
 			change(step :: Palette.Step, true)
 		end))
 	end
+
 	return {
 		row = row,
 		buttons = buttons,
+
 		render = function(active: boolean)
 			row.Visible = active
+
 			if not active then
 				return
 			end
+
 			local id, custom = accentChoice()
 			local step = read()
+
 			for _, paint in paints do
 				paint(step :: Palette.Step, id :: Accent.Id, custom)
 			end
 		end,
 	}
 end
+
 return Brightness

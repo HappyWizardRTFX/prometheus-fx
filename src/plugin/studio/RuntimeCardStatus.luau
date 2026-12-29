@@ -4,6 +4,7 @@ function Card.get(state: string, installed: number?, latest: number)
 	local old = if installed ~= nil then "v" .. tostring(installed) else "unknown version"
 	local current = "v" .. tostring(latest)
 	local text, hint, icon, action = "", "", "Code", ""
+
 	if state == "Current" then
 		text, hint, icon, action =
 			"Installed · " .. current .. " · up to date", "Nothing to update.", "Check", "Remove script"
@@ -43,6 +44,8 @@ function Card.get(state: string, installed: number?, latest: number)
 			"Code",
 			"Show object"
 	end
+
 	return { state = state, text = text, hint = hint, icon = icon, action = action }
 end
+
 return Card

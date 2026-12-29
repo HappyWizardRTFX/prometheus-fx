@@ -9,6 +9,7 @@ function Lines.fromLegacy(value: any): number?
 	if type(value) ~= "number" or value < 0 or value > 600 or value % 25 ~= 0 then
 		return nil
 	end
+
 	return if value <= 100 then math.round(value / 2) else Lines.auto + (value - 100) / 5
 end
 

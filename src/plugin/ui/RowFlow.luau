@@ -8,6 +8,8 @@ function Flow.attach(root: GuiObject, gap: number): UIListLayout
 	rows.SortOrder = Enum.SortOrder.LayoutOrder
 	rows.Padding = UDim.new(0, gap)
 	rows.Parent = root
+
 	return rows
 end
+
 return Flow

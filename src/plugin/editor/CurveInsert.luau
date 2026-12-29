@@ -4,6 +4,7 @@ local Curve = require(script.Parent.Parent.Shared.curves.ScalarCurve)
 local Weights = require(script.Parent.Parent.Shared.curves.TangentWeights)
 local Range = require(script.Parent.Parent.Shared.ValueRange)
 local Constraint = require(script.Parent.EnvelopeConstraint)
+
 local Insert = {}
 
 local function setWeight(key: Types.Key, outgoing: boolean, weight: number)
@@ -11,10 +12,12 @@ local function setWeight(key: Types.Key, outgoing: boolean, weight: number)
 		if math.abs(weight - 1 / 3) < 1e-13 then
 			return
 		end
+
 		-- Enabling weights must keep the other segment's effective handle.
 		key.inWeight, key.outWeight = nil, nil
 		key.weighted = true
 	end
+
 	if outgoing then
 		key.outWeight = weight
 	else
@@ -47,8 +50,10 @@ local function insertChannel(c: Types.ScalarCurve, t: number, value: number, id:
 		inSlope = 0,
 		outSlope = 0,
 	}
+
 	-- An insertion can also change the three-point Auto slope at a nearby endpoint.
 	local auto: { [number]: number } = {}
+
 	for i = math.max(1, index - 2), math.min(#keys, index + 1) do
 		local old = keys[i]
 		if
@@ -61,21 +66,26 @@ local function insertChannel(c: Types.ScalarCurve, t: number, value: number, id:
 			auto[i] = Curve.autoSlope(c, i)
 		end
 	end
+
 	if a and b then
 		local h = b.t - a.t
 		local f, g = (t - a.t) / h, (b.t - t) / h
 		local slope = 0
+
 		if k.interpolation == "Cubic" then
 			k.tangent = "User"
+
 			if Curve.weighted(c, seg) then
 				local x, y = Curve.parametric(c, seg)
 				local u = Curve.parameter(c, seg, t, x)
+
 				-- A stationary Bezier time can have a vertical tangent. Give that
 				-- control a tiny horizontal span while retaining its vertical span.
 				local dx = math.max(derivative(x, u), 1e-10)
 				slope = derivative(y, u) / (h * dx)
 				local left = if a.weighted then a.outWeight or 1 / 3 else 1 / 3
 				local right = if b.weighted then b.inWeight or 1 / 3 else 1 / 3
+
 				setPair(a, k, left * u / f, dx * u / (3 * f))
 				setPair(k, b, dx * (1 - u) / (3 * g), right * (1 - u) / g)
 			else
@@ -84,12 +94,15 @@ local function insertChannel(c: Types.ScalarCurve, t: number, value: number, id:
 		elseif k.interpolation == "Linear" then
 			slope = (b.value - a.value) / h
 		end
+
 		k.inSlope, k.outSlope = slope, slope
 	elseif a then
 		-- The old tail held its last value, whatever its unused outgoing mode.
 		k.interpolation, a.interpolation = a.interpolation, "Linear"
 	end
+
 	table.insert(keys, index, k)
+
 	for oldIndex, slope in auto do
 		local i = if oldIndex < index then oldIndex else oldIndex + 1
 		if math.abs(Curve.autoSlope(c, i) - slope) > 1e-12 * math.max(1, math.abs(slope)) then
@@ -97,6 +110,7 @@ local function insertChannel(c: Types.ScalarCurve, t: number, value: number, id:
 			old.tangent, old.inSlope, old.outSlope = "User", slope, slope
 		end
 	end
+
 	return k
 end
 
@@ -113,12 +127,15 @@ local function projectedSlope(
 	if (low and (v < low or (v == low and dv < 0))) or (high and (v > high or (v == high and dv > 0))) then
 		return 0, 0
 	end
+
 	if low and (e > v - low or (e == v - low and de > dv)) then
 		e, de = v - low, dv
 	end
+
 	if high and (e > high - v or (e == high - v and de > -dv)) then
 		e, de = high - v, -dv
 	end
+
 	return dv, if e < 0 or (e == 0 and de < 0) then 0 else de
 end
 
@@ -126,9 +143,11 @@ local function applyShape(key: Types.Key, shape: Types.NewKeyShape?, tangents: b
 	if key.interpolation ~= "Cubic" then
 		return
 	end
+
 	if shape == "Broken" then
 		key.tangent = "Broken"
 	end
+
 	if tangents then
 		key.weighted = true
 		key.inWeight = key.inWeight or 1 / 3
@@ -148,6 +167,7 @@ function Insert.onCurve(
 	local low, high = Range.limits(definition)
 	local center, radius = Range.clamp(v, e, low, high)
 	local key = insertChannel(source.channels.value, t, center, id)
+
 	local env = if source.kind == "NativeEnvelope"
 		then insertChannel(source.channels.envelope, t, radius, id)
 		else nil
@@ -157,12 +177,15 @@ function Insert.onCurve(
 	if key.interpolation == "Cubic" and key.inSlope ~= key.outSlope then
 		key.tangent = "Broken"
 	end
+
 	applyShape(key, keyShape, keyTangents)
+
 	if env then
 		env.inSlope, env.outSlope = -spreadLeft, spreadRight
 		if env.interpolation == "Cubic" and env.inSlope ~= env.outSlope then
 			env.tangent = "Broken"
 		end
+
 		applyShape(env, keyShape, keyTangents)
 		local envelope = source.channels.envelope
 		if envelope then

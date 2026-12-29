@@ -1,5 +1,6 @@
 --!strict
 local Types = require(script.Parent.WheelTypes)
+
 local Steps = {}
 local values: { [string]: { number } } = {
 	Snap = { 0.01, 0.1, 0.001 },
@@ -15,8 +16,10 @@ local values: { [string]: { number } } = {
 	Picker = { 1, 10, 0.1 },
 	Lightness = { 0.05, 0.10, 0.01 },
 }
+
 function Steps.get(kind: string): Types.Steps
 	local v = assert(values[kind], "Unknown numeric wheel kind")
 	return { base = v[1], shift = v[2], ctrl = v[3] or v[1] }
 end
+
 return Steps

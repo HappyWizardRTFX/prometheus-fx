@@ -3,7 +3,7 @@
 -- participate in the rename, and unknown scene attributes are never prefixes.
 return table.freeze({
 	name = "Prometheus FX",
-	version = "1.1",
+	version = "1.2",
 	short = "PFX",
 	selectionHint = "Select a ParticleEmitter\nto edit its curves",
 	idPrefix = "PrometheusFX.",
@@ -28,7 +28,7 @@ return table.freeze({
 	runtime = table.freeze({
 		name = "PFX",
 		package = "PrometheusFX",
-		version = 32,
+		version = 33,
 		bootstrap = "PFXAutoPlay",
 		owner = "PFXRuntimePackage",
 		versionKey = "PFXRuntimeVersion",

@@ -5,13 +5,17 @@ local Flipbook = {}
 local layouts = Enum.ParticleFlipbookLayout
 local defaultSpeed, engineDefaultRate = 12, NumberRange.new(1)
 local gridSizes = { [layouts.Grid2x2] = 2, [layouts.Grid4x4] = 4, [layouts.Grid8x8] = 8 }
+
 local fields =
 	table.freeze({ "FlipbookSizeX", "FlipbookSizeY", "FlipbookLayout", "FlipbookFramerate", "FlipbookMode" })
 Flipbook.fields = fields
+
 local managed: { [string]: boolean } = {}
+
 for _, name in fields do
 	managed[name] = true
 end
+
 Flipbook.managed = table.freeze(managed)
 Flipbook.maximumAxis = 64
 
@@ -24,6 +28,7 @@ export type Patch = {
 	mode: Enum.ParticleFlipbookMode?,
 	preserveFramerate: boolean?,
 }
+
 export type State = {
 	FlipbookLayout: Enum.ParticleFlipbookLayout,
 	FlipbookSizeX: number,
@@ -31,6 +36,7 @@ export type State = {
 	FlipbookFramerate: NumberRange,
 	FlipbookMode: Enum.ParticleFlipbookMode,
 }
+
 export type Source = ParticleEmitter
 
 function Flipbook.source(target: Instance?): Source?
@@ -45,6 +51,7 @@ function Flipbook.grid(state: State): (number, number)
 	if state.FlipbookLayout == layouts.Custom then
 		return state.FlipbookSizeX, state.FlipbookSizeY
 	end
+
 	local size = gridSizes[state.FlipbookLayout] or 1
 	return size, size
 end
@@ -53,11 +60,13 @@ local function shifted(range: NumberRange, midpoint: number): NumberRange?
 	if midpoint ~= midpoint or midpoint < 0 or midpoint == math.huge then
 		return nil
 	end
+
 	local move = midpoint - Flipbook.speed(range)
 	local low, high = range.Min + move, range.Max + move
 	if not (low >= 0 and math.abs(high) < math.huge) then
 		return nil
 	end
+
 	local nextRange = NumberRange.new(low, high)
 	local width, nextWidth = range.Max - range.Min, nextRange.Max - nextRange.Min
 	if
@@ -67,6 +76,7 @@ local function shifted(range: NumberRange, midpoint: number): NumberRange?
 	then
 		return nil
 	end
+
 	return nextRange
 end
 
@@ -78,8 +88,10 @@ function Flipbook.read(source: ParticleEmitter?, patch: Patch?): (State, string?
 	local layout = if source then source.FlipbookLayout else layouts.None
 	local columns, rows =
 		if source then source.FlipbookSizeX else 1, if source then source.FlipbookSizeY else 1
+
 	local rate = if source then source.FlipbookFramerate else NumberRange.new(defaultSpeed)
 	local issue: string? = nil
+
 	if patch then
 		if
 			layout == layouts.None
@@ -92,6 +104,7 @@ function Flipbook.read(source: ParticleEmitter?, patch: Patch?): (State, string?
 		then
 			rate = NumberRange.new(defaultSpeed)
 		end
+
 		layout = patch.layout or layout
 		if layout == layouts.Custom then
 			if (patch.columns and not axis(patch.columns)) or (patch.rows and not axis(patch.rows)) then
@@ -100,6 +113,7 @@ function Flipbook.read(source: ParticleEmitter?, patch: Patch?): (State, string?
 				columns, rows = patch.columns or columns, patch.rows or rows
 			end
 		end
+
 		if patch.framerate then
 			rate = patch.framerate
 		elseif patch.speed ~= nil then
@@ -111,6 +125,7 @@ function Flipbook.read(source: ParticleEmitter?, patch: Patch?): (State, string?
 			end
 		end
 	end
+
 	return {
 		FlipbookLayout = layout,
 		FlipbookSizeX = columns,
@@ -127,6 +142,7 @@ end
 function Flipbook.sync(source: ParticleEmitter, copy: ParticleEmitter, patch: Patch?)
 	local nextState: any = Flipbook.read(source, patch)
 	local target: any = copy
+
 	for _, field in fields do
 		if target[field] ~= nextState[field] then
 			target[field] = nextState[field]
@@ -139,8 +155,10 @@ function Flipbook.append(emitter: ParticleEmitter, patch: Patch, plan: BatchEdit
 	if issue then
 		return issue
 	end
+
 	local desired: any = state
 	local target: any = emitter
+
 	local enabled = {
 		FlipbookLayout = patch.layout ~= nil,
 		FlipbookSizeX = state.FlipbookLayout == layouts.Custom and patch.columns ~= nil,
@@ -150,21 +168,25 @@ function Flipbook.append(emitter: ParticleEmitter, patch: Patch, plan: BatchEdit
 			or (patch.layout ~= nil and not patch.preserveFramerate),
 		FlipbookMode = patch.mode ~= nil,
 	}
+
 	for _, field in fields do
 		local before, after = target[field], desired[field]
 		if (enabled :: any)[field] and before ~= after then
 			table.insert(plan.fields, {
 				before = before,
 				after = after,
+
 				read = function()
 					return target[field]
 				end,
+
 				write = function(value)
 					target[field] = value
 				end,
 			})
 		end
 	end
+
 	return nil
 end
 

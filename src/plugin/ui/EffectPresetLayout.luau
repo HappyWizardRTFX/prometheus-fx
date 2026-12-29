@@ -1,5 +1,6 @@
 --!strict
 local Layout = {}
+
 export type Result = {
 	position: Vector2,
 	size: Vector2,
@@ -22,6 +23,7 @@ export type Result = {
 	captionY: number,
 	captionHeight: number,
 }
+
 function Layout.calculate(
 	viewport: Vector2,
 	anchor: Vector2,
@@ -36,10 +38,12 @@ function Layout.calculate(
 	local columns = if inner >= 105 then 4 elseif inner >= 51 then 2 else 1
 	local modeRows = math.ceil(4 / columns)
 	local modeHeight = modeRows * 26 + (modeRows - 1) * 3
+
 	local editHeight = if editor == "Save"
 		then (if inner >= 52 then 64 else 90)
 		elseif editor == "Rename" then 40
 		else 0
+
 	local hintHeight = if firstHint then 26 else 0
 	local caption = math.max(14, captionHeight)
 	local message = math.clamp(messageHeight, 0, 96)
@@ -57,6 +61,7 @@ function Layout.calculate(
 	local hintY = listY + listHeight
 	local messageY = hintY + hintHeight
 	local content = messageY + message + 5
+
 	local x = if anchor.X <= 44 then 4 else math.clamp(anchor.X, 4, math.max(4, viewport.X - width - 4))
 	local above = anchor.Y - height - 4
 	local below = anchor.Y + 32
@@ -66,6 +71,7 @@ function Layout.calculate(
 		elseif below <= maxY then below
 		elseif anchor.Y < viewport.Y / 2 then maxY
 		else 4
+
 	return {
 		position = Vector2.new(
 			math.min(x, math.max(0, viewport.X - width)),
@@ -92,4 +98,5 @@ function Layout.calculate(
 		captionHeight = caption,
 	}
 end
+
 return Layout

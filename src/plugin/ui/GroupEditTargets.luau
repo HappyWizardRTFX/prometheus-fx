@@ -7,6 +7,7 @@ local GroupEditView = require(script.Parent.GroupEditView)
 
 type Target = { host: GuiObject, kind: DiffMark.Kind, options: DiffMark.Options?, focus: GuiObject }
 type TargetsByKey = { [string]: Target }
+
 type Track = {
 	root: GuiObject,
 	subtitle: GuiObject?,
@@ -17,6 +18,7 @@ type Track = {
 		slots: { [string]: GuiObject },
 	},
 }
+
 type Layout = {
 	buttons: { [string]: GuiObject? }?,
 	life: { caption: GuiObject? },
@@ -24,12 +26,15 @@ type Layout = {
 	streams: { Track }?,
 	rows: { Track },
 }
+
 type Emitter = {
 	getLayout: () -> Layout?,
 	footer: { buttons: { [string]: GuiObject? }, vanishCaption: GuiObject?, vanish: { box: GuiObject? } },
 	inGame: { heading: GuiObject? },
 }
+
 type Color = { lightingLabels: { GuiObject } }
+
 type Texture = {
 	title: GuiObject?,
 	source: GuiObject?,
@@ -41,13 +46,16 @@ function Targets.definition(id: string): typeof(Definitions.Brightness)?
 	if id == Definitions.Brightness.id then
 		return Definitions.Brightness
 	end
+
 	for _, def in Definitions.product do
 		if def.id == id then
 			return def
 		end
 	end
+
 	return nil
 end
+
 local function guiObject(instance: Instance?): GuiObject?
 	return if instance and instance:IsA("GuiObject") then instance else nil
 end
@@ -57,8 +65,10 @@ local function visible(control: Instance?, parent: Instance): boolean
 		if control:IsA("GuiObject") and not control.Visible then
 			return false
 		end
+
 		control = control.Parent
 	end
+
 	return control == parent
 end
 
@@ -82,15 +92,18 @@ function Targets.fields(
 			targets[key] = { host = host, kind = kind, options = options, focus = focus or host }
 		end
 	end
+
 	local function caption(key: string, field: GuiObject?, focus: GuiObject?)
 		if not field then
 			return
 		end
+
 		add(key, field, "caption", {
 			line = guiObject(field:FindFirstChild("CaptionText")) or field,
 			hintOwner = field,
 		}, focus)
 	end
+
 	if module == "Curves" and color and brightness then
 		caption("LightInfluence", color.lightingLabels[1])
 		caption("LightEmission", color.lightingLabels[2])
@@ -99,6 +112,7 @@ function Targets.fields(
 		if not layout then
 			return targets
 		end
+
 		-- Stack uses independent track controls and has no mode card.
 		local modeKey = details.Mode
 		local mode = if layout.buttons and modeKey then layout.buttons[modeKey] else nil
@@ -108,48 +122,60 @@ function Targets.fields(
 			"text",
 			if mode then { line = guiObject(mode:FindFirstChild("Caption")) or mode, filled = true } else nil
 		)
+
 		caption("Life", layout.life.caption)
+
 		local function track(row: Track, key: string)
 			if not row.root.Visible then
 				return
 			end
+
 			local fields = row.fields
 			if not fields.root.Visible then
 				caption(key .. ".value", row.subtitle)
 				return
 			end
+
 			caption(key .. ".value", fields.value.caption)
 			local timingKey = details[key .. ".mode"]
 			local timing = if timingKey then fields.modes[timingKey] else nil
 			add(key .. ".mode", timing, "text", { filled = true })
+
 			for id, field in fields.slots do
 				if field.Visible then
 					caption(key .. "." .. id, guiObject(field:FindFirstChild("Caption")), field)
 				end
 			end
+
 			local hold = fields.value.hold
 			if string.match(key, "^Stream%d*$") ~= nil and hold and hold.chip.Visible then
 				caption(key .. ".hold", fields.value.caption, hold.chip)
 			end
 		end
+
 		track(layout.stream, "Stream")
+
 		if layout.streams then
 			for i, row in layout.streams do
 				track(row, "Stream" .. tostring(i + 1))
 			end
 		end
+
 		for i, row in layout.rows do
 			track(row, "Burst" .. tostring(i))
 		end
+
 		local live = emitter.footer.buttons[if details.WhenDone == "Vanish" then "Kill" else "Complete"]
 		if live then
 			add("WhenDone", live, "text", { filled = true })
 		end
+
 		caption("Vanish", emitter.footer.vanishCaption, emitter.footer.vanish.box)
 		caption("AutoPlay", emitter.inGame.heading)
 	elseif module == "Texture" and texture then
 		local section = texture.flipbook
 		caption("Texture", texture.title, texture.source)
+
 		if section then
 			for _, key in
 				{ "FlipbookLayout", "FlipbookSizeX", "FlipbookSizeY", "FlipbookFramerate", "FlipbookMode" }
@@ -158,6 +184,7 @@ function Targets.fields(
 			end
 		end
 	end
+
 	return targets
 end
 
@@ -187,6 +214,7 @@ function Targets.marks(
 	)
 		if host and visible(host, panel) then
 			local hint = rowHint(row, #context.roster.eligible)
+
 			if nextMarks[host] then
 				nextMarks[host].hint ..= "\n" .. hint
 			else
@@ -194,8 +222,10 @@ function Targets.marks(
 			end
 		end
 	end
+
 	for module, report in context.reports do
 		local button = guiObject(rail:FindFirstChild(module))
+
 		for _, row in report.rows do
 			if button then
 				local icon = guiObject(button:FindFirstChild("Icon"))
@@ -207,8 +237,10 @@ function Targets.marks(
 						end
 					end
 				end
+
 				add(button, "icon", row, { icon = icon, filled = context.module == module })
 			end
+
 			if module == "Curves" and context.module == "Curves" then
 				local id = if row.key == Definitions.Brightness.id
 						or row.key == "LightInfluence"
@@ -221,12 +253,15 @@ function Targets.marks(
 						filled = context.tab == id
 							or (id == Definitions.Color.id and context.tab == Definitions.Brightness.id),
 					}
+
 					if icon and icon.Visible then
 						options.icon = icon
 					end
+
 					add(tab, if options.icon then "icon" else "text", row, options)
 				end
 			end
+
 			if module == context.module then
 				local target = fields[row.target]
 				if target then
@@ -235,6 +270,7 @@ function Targets.marks(
 			end
 		end
 	end
+
 	return nextMarks
 end
 

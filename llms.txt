@@ -1,22 +1,25 @@
 # Prometheus FX (PFX)
 
-> Free, open-source particle & VFX curve, emitter timeline, color gradient, texture inspector, and multi-emitter group editor plugin for Roblox Studio (Luau, zero external dependencies). Current release: **v1.1.0** (`BuildId 06a410d1ef40`, Runtime **`v32`**, Public API **`v4`**).
+> Free, open-source particle & VFX curve, emitter timeline, color gradient, texture inspector, and multi-emitter group editor plugin for Roblox Studio (Luau, zero external dependencies). Current release: **v1.2.0** (`BuildId cfcd902fc26e`, Runtime **`v33`**, Public API **`v4`**).
 
 ## Primary Documentation
-- [README.md](README.md): Human overview, What's New in v1.1.0, 1-file installation (`PrometheusFX.rbxm`), real Roblox Studio screenshots, Quick Start, keyboard/mouse reference, and in-game `PFX` runtime v4 API examples.
-- [docs/AI_REFERENCE.md](docs/AI_REFERENCE.md): Complete code-level technical handbook written specifically for AI / LLM analysis and deep engineering reference. Covers every subsystem, exact mathematical formulas (`Fixed` / `Between` / `Either`, `Hold` slots, Lifetime `Either` dual-cohort arbitration, `v32` O(1) live carry & `t = 0` burst reconfiguration, weighted cubic Bezier compiler, RGBA + Universal Alpha fallback), Global Settings Search (`Ctrl+F`, 8-section catalog, inline editing & repairs), unified hover tooltip delay/auto-hide matrix, theme-reactive module empty states, small-layout theme & `SmallModules` active-pill rules, exact Roblox attributes/tags, limits, state machines, and source file map.
-- [RELEASE_NOTES.md](RELEASE_NOTES.md): Release 1.1.0 and 1.0.0 changelogs, BuildId, Runtime v32 / API v4 details, and SHA-256 verification sums.
+- [README.md](README.md): Human overview, What's New in v1.2.0, 1-file installation (`PrometheusFX.rbxm`), real Roblox Studio screenshots, Quick Start, keyboard/mouse reference, and in-game `PFX` runtime v4 API examples.
+- [docs/AI_REFERENCE.md](docs/AI_REFERENCE.md): Complete code-level technical handbook written specifically for AI / LLM analysis and deep engineering reference. Covers every subsystem, exact mathematical formulas (`Fixed` / `Between` / `Either`, `Hold` slots, Lifetime `Either` dual-cohort arbitration, O(1) live carry, `t = 0` burst reconfiguration & `v33` past-Vanish edits, weighted cubic Bezier compiler, RGBA + Universal Alpha fallback), Global Settings Search (`Ctrl+F`, 8-section catalog, inline editing & repairs), unified hover tooltip delay/auto-hide matrix, theme-reactive module empty states, small-layout theme & `SmallModules` active-pill rules, Solo rules and Solo during Loop, provisional settings reads, the `mount/` module map, exact Roblox attributes/tags, limits, state machines, and source file map.
+- [RELEASE_NOTES.md](RELEASE_NOTES.md): Release 1.2.0, 1.1.0 and 1.0.0 changelogs, BuildId, Runtime v33 / API v4 details, and SHA-256 verification sums.
 
 ## Key Source Entrypoints
 - [plugin.project.json](plugin.project.json): Rojo plugin build manifest (`PrometheusFX.rbxm`).
 - [runtime.project.json](runtime.project.json): Rojo standalone client runtime manifest (`PFX.rbxm`).
-- [src/shared/ProductIdentity.luau](src/shared/ProductIdentity.luau): Canonical product attributes, tags, settings keys, product version (`"1.1"`), and runtime identity (`version = 32`).
+- [src/shared/ProductIdentity.luau](src/shared/ProductIdentity.luau): Canonical product attributes, tags, settings keys, product version (`"1.2"`), and runtime identity (`version = 33`).
 - [src/shared/PropertyDefinitions.luau](src/shared/PropertyDefinitions.luau): Exact curve domain, tolerance, and backend contracts for `Size`, `Transparency`, `Squash`, `Color`, and `Brightness`.
 - [src/runtime/init.luau](src/runtime/init.luau): Public client runtime API v4 (`PFX.start`, `PFX.play`, `PFX.spawn`, `PFX.stop`, `PFX.shutdown`).
 - [src/runtime/Schema.luau](src/runtime/Schema.luau): Schedule schema v2 (`PFXSchedule`, `PFXStream2..8*`, `PFXBurst1..8*`, `PFXLifeEither`) and legacy v1 compatibility.
-- [src/runtime/Schedule.luau](src/runtime/Schedule.luau): Deterministic seed/cycle/slot PRNG, fractional carry integration, `Fixed`/`Between`/`Either` sampling, multi-stream/burst scheduling, and O(1) `reconfigureV2` carry & `t = 0` consumption.
+- [src/runtime/Schedule.luau](src/runtime/Schedule.luau): Deterministic seed/cycle/slot PRNG, fractional carry integration, `Fixed`/`Between`/`Either` sampling, multi-stream/burst scheduling, and O(1) `reconfigureV2` carry, `t = 0` consumption & deferred clear for a Vanish moved into the past.
 - [src/runtime/Player.luau](src/runtime/Player.luau): Single-Heartbeat playback engine, `RateLease` fast-path, `LifetimeLease` dual-cohort `Either` arbitration, side-pinned `lifePending` remapping, `TimeScale` freezing, and `Complete`/`Kill` stop modes.
-- [src/plugin/App.luau](src/plugin/App.luau): Top-level Roblox Studio plugin orchestrator (Curves, Emitter, Texture, Group Edit, Solo, New, Paths, Settings, SmallLayout).
+- [src/plugin/App.luau](src/plugin/App.luau): Creates the shared context and connects the parts in order (about 160 lines).
+- [src/plugin/mount/](src/plugin/mount/): The parts of the app, one job per module (Window, Rail, Editors, EmitterEditor, TextureEditor, GroupEditing, SoloControls, Creation, Projection, KeyRouting, Lifecycle, ...).
+- [src/plugin/studio/EmitterIsolation.luau](src/plugin/studio/EmitterIsolation.luau) + [isolation/](src/plugin/studio/isolation/): Solo and Mute state, transactions, Undo history and crash recovery.
+- [src/plugin/ui/ColorPresetShelf.luau](src/plugin/ui/ColorPresetShelf.luau) + [shelf/](src/plugin/ui/shelf/): Gradient shelf; `SavedGradients.luau` confirms provisional settings reads in the background.
 - [src/plugin/studio/AutoGameScript.luau](src/plugin/studio/AutoGameScript.luau): Same-frame `OnRecordingFinished` PFX runtime auto-installer for instant Play and Script Injection permission reporting.
 - [src/plugin/studio/SpawnBinding.luau](src/plugin/studio/SpawnBinding.luau): Authoring binding, Studio Undo, and live Group Preview `Either` hold timers & `lifeEither` Chance sampling.
 - [src/plugin/studio/SpawnPreview.luau](src/plugin/studio/SpawnPreview.luau): Studio preview lifecycle, `hasPlayableStream`, and draining-to-endless stream restart.

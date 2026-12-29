@@ -3,6 +3,7 @@ local Gui = require(script.Parent.Gui)
 local Icons = require(script.Parent.Icons)
 local Scope = require(script.Parent.Scope)
 local TextService = game:GetService("TextService")
+
 local Notice = {}
 function Notice.new(parent: GuiObject, scope: Scope.Scope)
 	local root = Gui.frame(parent, {
@@ -16,8 +17,10 @@ function Notice.new(parent: GuiObject, scope: Scope.Scope)
 		ZIndex = 180,
 	})
 	Gui.corner(root, 5)
+
 	local icon = Icons.mount(root, "Check", Gui.colors.accent, 14)
 	icon.Position = UDim2.new(0, 14, 0.5, 0)
+
 	local caption = Gui.label(root, {
 		Name = "Caption",
 		Size = UDim2.fromScale(1, 1),
@@ -25,6 +28,7 @@ function Notice.new(parent: GuiObject, scope: Scope.Scope)
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 182,
 	})
+
 	local timer: thread? = nil
 	local function cancelTimer()
 		if timer then
@@ -32,15 +36,19 @@ function Notice.new(parent: GuiObject, scope: Scope.Scope)
 			timer = nil
 		end
 	end
+
 	local function clear()
 		cancelTimer()
 		root.Visible = false
 	end
+
 	local function show(selected: number, applied: number, reset: boolean?)
 		if scope.destroyed then
 			return
 		end
+
 		cancelTimer()
+
 		local text = if reset
 			then "Panel size reset to " .. selected .. "%"
 			else "Panel size " .. selected .. "%" .. (if applied * 100 < selected - 0.01
@@ -54,13 +62,16 @@ function Notice.new(parent: GuiObject, scope: Scope.Scope)
 		root.Visible = true
 		timer = task.delay(1.5, function()
 			timer = nil
+
 			if not scope.destroyed then
 				root.Visible = false
 			end
 		end)
 	end
+
 	scope:own(root)
 	scope:addCleanup(cancelTimer)
 	return { root = root, caption = caption, show = show, clear = clear }
 end
+
 return Notice

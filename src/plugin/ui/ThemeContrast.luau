@@ -1,16 +1,21 @@
 --!strict
 local DarkInk = require(script.Parent.ThemeTokens).dark
+
 -- Actual text/background pairs, including nested neutral surfaces and CanvasGroup opacity.
 local Tint = require(script.Parent.Parent.editor.ThemeTint)
+
 local Contrast = {}
+
 type Surface = { object: GuiObject, behind: number, transparency: number }
 type Layer = { object: CanvasGroup, behind: number }
+
 type Pair = {
 	object: TextLabel | TextBox | TextButton,
 	surface: number,
 	minimum: number,
 	groups: { Layer },
 }
+
 export type Read = (GuiObject, boolean) -> Color3
 
 local function shown(object: Instance, root: Instance): boolean
@@ -19,8 +24,10 @@ local function shown(object: Instance, root: Instance): boolean
 		if node:IsA("GuiObject") and not node.Visible then
 			return false
 		end
+
 		node = node.Parent
 	end
+
 	return true
 end
 
@@ -33,23 +40,30 @@ function Contrast.new(root: Instance, read: Read, minimum: ((Instance) -> number
 		if not object then
 			return 0
 		end
+
 		local existing: number? = indices[object]
 		if existing then
 			return existing
 		end
+
 		local behind = index(object.Parent)
+
 		if object:IsA("GuiObject") then
 			table.insert(
 				surfaces,
 				{ object = object, behind = behind, transparency = object.BackgroundTransparency }
 			)
+
 			indices[object] = #surfaces
 			return #surfaces
 		end
+
 		indices[object] = behind
 		return behind
 	end
+
 	local pairs: { Pair } = {}
+
 	for _, instance in root:GetDescendants() do
 		if
 			(instance:IsA("TextLabel") or instance:IsA("TextBox") or instance:IsA("TextButton"))
@@ -62,8 +76,10 @@ function Contrast.new(root: Instance, read: Read, minimum: ((Instance) -> number
 				if node:IsA("CanvasGroup") then
 					table.insert(groups, { object = node, behind = index(node.Parent) })
 				end
+
 				node = node.Parent
 			end
+
 			table.insert(pairs, {
 				object = instance,
 				surface = index(instance),
@@ -72,6 +88,7 @@ function Contrast.new(root: Instance, read: Read, minimum: ((Instance) -> number
 			})
 		end
 	end
+
 	local required: { number } = {}
 	local violations = 0
 	local function satisfies(baseline: boolean): boolean
@@ -81,16 +98,20 @@ function Contrast.new(root: Instance, read: Read, minimum: ((Instance) -> number
 			if cached then
 				return cached
 			end
+
 			local surface = surfaces[i]
 			local behind = background(surface.behind)
 			local color = Tint.composite(read(surface.object, baseline), behind, surface.transparency)
 			cache[i] = color
+
 			return color
 		end
+
 		for i, pair in pairs do
 			local object = pair.object
 			local canvas = background(pair.surface)
 			local ink = Tint.composite(object.TextColor3, canvas, object.TextTransparency)
+
 			for _, layer in pair.groups do
 				local node = layer.object
 				local behind = background(layer.behind)
@@ -98,11 +119,15 @@ function Contrast.new(root: Instance, read: Read, minimum: ((Instance) -> number
 				ink = Color3.new(ink.R * color.R, ink.G * color.G, ink.B * color.B)
 				canvas = Color3.new(canvas.R * color.R, canvas.G * color.G, canvas.B * color.B)
 				ink = Tint.composite(ink, behind, node.GroupTransparency)
+
 				canvas = Tint.composite(canvas, behind, node.GroupTransparency)
 			end
+
 			local ratio = Tint.contrast(ink, canvas)
+
 			if baseline then
 				required[i] = math.min(ratio, pair.minimum)
+
 				if ratio + 0.00001 < pair.minimum then
 					violations += 1
 				end
@@ -110,11 +135,14 @@ function Contrast.new(root: Instance, read: Read, minimum: ((Instance) -> number
 				return false
 			end
 		end
+
 		return true
 	end
+
 	satisfies(true)
 	return function(): boolean
 		return satisfies(false)
 	end, violations
 end
+
 return Contrast

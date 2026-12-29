@@ -21,7 +21,9 @@ local Spawn = require(script.Parent.SpawnBinding)
 local ColorLighting = require(script.Parent.ColorLighting)
 
 local Favorites = {}
+
 type Guard = ({ ParticleEmitter }, boolean?) -> (() -> boolean, () -> boolean)
+
 export type Ports = {
 	plugin: Plugin,
 	preferences: Preferences.Settings,
@@ -39,9 +41,11 @@ function Favorites.changed(title: string, count: number?): Registry.Outcome
 	if count == 0 then
 		return { status = "Unchanged" }
 	end
+
 	local suffix = if count and count > 1 then " · " .. count .. " emitters" else ""
 	return { status = "Applied", message = title .. suffix .. " · Ctrl+Z undoes", undo = true }
 end
+
 local function includeSkips(
 	outcome: Registry.Outcome,
 	reason: string?,
@@ -54,8 +58,10 @@ local function includeSkips(
 			outcome.message = if outcome.message then outcome.message .. " · " .. text else text
 		end
 	end
+
 	return outcome
 end
+
 function Favorites.failure(message: string?): Registry.Outcome
 	return { status = "Failed", message = message or "This action is unavailable right now." }
 end
@@ -76,6 +82,7 @@ function Favorites.new(ports: Ports)
 		retainedGradients, readRetainedGradients = nil, false
 		table.clear(commands)
 	end
+
 	local function readCurves(fresh: boolean): Curves.Model?
 		if fresh or not loadedCurves then
 			loadedCurves = true
@@ -84,14 +91,17 @@ function Favorites.new(ports: Ports)
 				curveWire, curveModel = wire, Curves.decode(wire)
 			end
 		end
+
 		return curveModel
 	end
+
 	local function scalarProperty(): string?
 		local session = ports.session()
 		return if session and session.definition.valueType == "Scalar"
 			then session.definition.property
 			else nil
 	end
+
 	local function colorRecord(id: string, fresh: boolean): (string?, { Types.ColorPoint }?, boolean)
 		local family, variant = id:match("^builtin:(%d+):(%d+)$")
 		if family and variant then
@@ -99,39 +109,50 @@ function Favorites.new(ports: Ports)
 			local points = if palette then palette.variants[tonumber(variant) or 0] else nil
 			return if points then palette.name .. " " .. variant else nil, points, false
 		end
+
 		if fresh or not loadedGradients then
 			loadedGradients = true
 			local records, problem = Library.read(ports.plugin)
 			gradientReadFailed = problem ~= nil
 			table.clear(gradients)
+
 			for _, record in records do
 				gradients[record.id] = record
 			end
 		end
+
 		local record = gradients[id:match("^mine:(.+)$") or id]
 		return if record then record.name else nil, if record then record.points else nil, gradientReadFailed
 	end
+
 	local function missingGradient(id: string, readFailed: boolean, fresh: boolean): (string, boolean)
 		local unavailable = "Gradient library is unavailable. Try again."
+
 		if readFailed then
 			return unavailable, false
 		end
+
 		if id:match("^builtin:") then
 			return "Gradient removed.", false
 		end
+
 		if fresh or not readRetainedGradients then
 			readRetainedGradients = true
 			retainedGradients = Library.retainedIds(ports.plugin)
 		end
+
 		if not retainedGradients then
 			return unavailable, false
 		end
+
 		local key = if id:match("^mine:") then id else "mine:" .. id
 		if retainedGradients[key] then
 			return "This gradient is unavailable.", false
 		end
+
 		return "Gradient removed.", true
 	end
+
 	local function applyProperty(
 		targets: { ParticleEmitter },
 		property: string,
@@ -143,6 +164,7 @@ function Favorites.new(ports: Ports)
 		if not source then
 			return Favorites.failure()
 		end
+
 		local definition = table.clone(source)
 		local preferences = ports.preferences
 		local brightness = definition.id == Definitions.Brightness.id
@@ -155,12 +177,15 @@ function Favorites.new(ports: Ports)
 				preferences.fitModes[definition.id] or "Normal",
 				preferences.tolerances[definition.id]
 			)
+
 			definition.absoluteTolerance, definition.relativeTolerance =
 				absolute or definition.absoluteTolerance, relative or definition.relativeTolerance
 		end
+
 		local target = targets[1]
 		local session = ports.session()
 		local working: Target.Controller? = nil
+
 		if
 			ports.groupAuthoring
 			and ports.groupAuthoring()
@@ -168,14 +193,17 @@ function Favorites.new(ports: Ports)
 		then
 			return Favorites.failure("Open the property you want to edit on the group.")
 		end
+
 		if not session or session.definition.id ~= definition.id then
 			local detached = Target.new(definition, function() end)
 			session = detached:bind(target)
 			working = detached
 		end
+
 		if not session then
 			return Favorites.failure()
 		end
+
 		local s = session
 		local ok, outcome = pcall(function(): Registry.Outcome
 			if s.operation then
@@ -183,21 +211,26 @@ function Favorites.new(ports: Ports)
 			elseif not s:isEditable() then
 				return Favorites.failure("The selected emitter is read-only.")
 			end
+
 			local epoch, revision = s.epoch, s.revision
 			local document, problem = prepare(s)
 			if not document then
 				return Favorites.failure(problem)
 			end
+
 			if not guard() or epoch ~= s.epoch or revision ~= s.revision then
 				return Favorites.failure("The selection changed. Try again.")
 			end
+
 			if not s:command({ kind = "Replace", preset = document, historyLabel = "PFX: " .. title }) then
 				return Favorites.failure(s.message)
 			end
+
 			local operation = s.operation
 			if not operation then
 				return { status = "Unchanged" }
 			end
+
 			s:commit()
 			s:settle()
 			local result = s.lastResult
@@ -209,11 +242,14 @@ function Favorites.new(ports: Ports)
 					return { status = "Pending", message = s.message }
 				end
 			end
+
 			return Favorites.failure(s.message)
 		end)
+
 		if working then
 			working:close()
 		end
+
 		return if ok then outcome :: Registry.Outcome else Favorites.failure(ErrorText.clean(outcome))
 	end
 
@@ -222,9 +258,11 @@ function Favorites.new(ports: Ports)
 		if cached then
 			return cached
 		end
+
 		if not target then
 			return nil
 		end
+
 		local title, icon, missing, execute
 		local thumbnail: string? = nil
 		local gradientThumbnail: { Types.ColorPoint }? = nil
@@ -232,6 +270,7 @@ function Favorites.new(ports: Ports)
 		local bulk = target.kind == "Texture"
 		local availabilityKey = if bulk then bulkTargetAvailability else singleTargetAvailability
 		local removed = false
+
 		if target.kind == "Curve" then
 			local preset = Presets.describe(target.presetId)
 			local curves = readCurves(false)
@@ -243,16 +282,19 @@ function Favorites.new(ports: Ports)
 				then "Curve preset removed."
 				elseif not preset and not record then "Curve library is unavailable."
 				else nil
+
 			execute = function(targets: { ParticleEmitter })
 				local property = scalarProperty()
 				if not property then
 					return Favorites.failure("Open an editable numeric curve first.")
 				end
+
 				return applyProperty(targets, property, title .. " → " .. property, function(s)
 					local latest = readCurves(true)
 					if latest and not table.find(latest.order, target.presetId) then
 						return nil, "Curve preset removed."
 					end
+
 					if preset then
 						return Presets.makeId(
 							target.presetId,
@@ -262,10 +304,12 @@ function Favorites.new(ports: Ports)
 							false
 						)
 					end
+
 					local current = if latest then latest.records[target.presetId] else nil
 					if not current then
 						return nil, "Curve preset removed."
 					end
+
 					return CurvePreset.apply(current.data, s.definition, s:presetSource(false), false, false)
 				end)
 			end
@@ -273,10 +317,13 @@ function Favorites.new(ports: Ports)
 			local name, swatch, readFailed = colorRecord(target.gradientId, false)
 			gradientThumbnail = swatch
 			builtinGradient = swatch ~= nil and target.gradientId:match("^builtin:") ~= nil
+
 			if not name then
 				missing, removed = missingGradient(target.gradientId, readFailed, false)
 			end
+
 			title, icon = name or "Gradient", "Color"
+
 			execute = function(targets: { ParticleEmitter })
 				return applyProperty(targets, "Color", title .. " → Color", function(s)
 					local _, points, failed = colorRecord(target.gradientId, true)
@@ -284,6 +331,7 @@ function Favorites.new(ports: Ports)
 						local reason = missingGradient(target.gradientId, failed, true)
 						return nil, reason
 					end
+
 					return Gradient.document(points, s.definition, Store.id), nil
 				end)
 			end
@@ -292,28 +340,34 @@ function Favorites.new(ports: Ports)
 			title, icon = "Texture " .. target.assetId, "Texture"
 			thumbnail = if asset then Texture.uri(asset) else nil
 			missing = if not asset then "This texture is unavailable." else nil
+
 			execute = function(targets: { ParticleEmitter })
 				if not asset then
 					return Favorites.failure("This texture is unavailable.")
 				end
+
 				local current, contextCurrent = ports.guard(targets)
 				local plans, failure, image =
 					Texture.resolvePlans(targets, asset, TexturePlatform.resolveImage, current)
 				if not plans or not image then
 					return Favorites.failure(failure)
 				end
+
 				if
 					TexturePlatform.cachedTextureStatus(Texture.uri(image)) == Enum.AssetFetchStatus.Failure
 				then
 					return Favorites.failure("This texture is unavailable.")
 				end
+
 				local count, problem = Batch.apply(plans, "Apply " .. title, current, contextCurrent)
 				if count ~= nil and ports.textureApplied then
 					ports.textureApplied(image, targets)
 				end
+
 				return if count then Favorites.changed(title, count) else Favorites.failure(problem)
 			end
 		end
+
 		local command: Registry.Command = {
 			id = id,
 			title = title,
@@ -323,10 +377,12 @@ function Favorites.new(ports: Ports)
 			group = target.kind,
 			kind = "action",
 			removed = removed,
+
 			poll = function(context)
 				if missing then
 					return false, missing
 				end
+
 				local availability = context[availabilityKey]
 				if not availability then
 					-- One read of live Selection per scope in this synchronous menu refresh.
@@ -335,11 +391,14 @@ function Favorites.new(ports: Ports)
 					availability = { allowed = targets ~= nil, reason = reason }
 					context[availabilityKey] = availability
 				end
+
 				if availability.allowed and target.kind == "Curve" and not scalarProperty() then
 					return false, "Open an editable numeric curve first."
 				end
+
 				return availability.allowed, availability.reason
 			end,
+
 			run = function()
 				local targets, reason = ports.targets(bulk)
 				return if targets and execute
@@ -347,39 +406,48 @@ function Favorites.new(ports: Ports)
 					else Favorites.failure(reason)
 			end,
 		}
+
 		if builtinGradient then
 			builtinGradients[id] = command
 		else
 			commands[id] = command
 		end
+
 		return command
 	end
+
 	local function resetColor(): Registry.Outcome
 		local targets, reason = ports.targets(true)
 		if not targets then
 			return Favorites.failure(reason)
 		end
+
 		if #targets == 1 and not (ports.groupSelection and ports.groupSelection()) then
 			return applyProperty(targets, "Color", "Reset to white", function(s)
 				return Gradient.document(Builtins.white, s.definition, Store.id), nil
 			end)
 		end
+
 		local definition = ports.definition("Color")
 		if not definition then
 			return Favorites.failure()
 		end
+
 		local document = Gradient.document(Builtins.white, definition, Store.id)
 		local plans: { Batch.Plan } = {}
 		local planned: { ParticleEmitter } = {}
 		local skipped, issue = 0, nil :: string?
+
 		for _, emitter in targets do
 			local ok, result = pcall(function()
 				local model = ColorLighting.new(emitter)
 				local _, exposure, problem = model.groupDocument(definition)
 				local before = assert(exposure, problem or "Color is unavailable.")
 				local artifact = model.groupArtifact(definition, before, document, 0)
+
 				return model.groupPlan(definition, before, document, artifact)
 			end)
+
 			if ok then
 				table.insert(plans, result)
 				table.insert(planned, emitter)
@@ -388,15 +456,18 @@ function Favorites.new(ports: Ports)
 				issue = issue or ErrorText.clean(result)
 			end
 		end
+
 		if #plans == 0 then
 			return Favorites.failure(issue or reason)
 		end
+
 		local owns, contextCurrent = ports.guard(planned)
 		local count, problem = Batch.apply(plans, "Reset to white", owns, contextCurrent)
 		return if count
 			then includeSkips(Favorites.changed("Reset to white", count), reason, skipped, issue)
 			else Favorites.failure(problem)
 	end
+
 	return { resolve = resolve, refresh = refresh, resetColor = resetColor }
 end
 
@@ -413,20 +484,24 @@ function Favorites.registerEmitter(
 		icon = "EyeOff",
 		group = "Emitter",
 		kind = "action",
+
 		poll = function()
 			local targets, reason = targetsFor(true)
 			return targets ~= nil and #targets > 0, reason
 		end,
+
 		run = function()
 			local targets, reason = targetsFor(true)
 			if not targets then
 				return Favorites.failure(reason)
 			end
+
 			local owns = guard(targets)
 			local ok, message = binding:muteAllInPreview(targets, owns)
 			return if ok then { status = "Applied", message = message } else Favorites.failure(message)
 		end,
 	})
+
 	local entries: { { id: string, title: string, bulk: boolean?, options: { Registry.Option }?, icon: string? } } =
 		{
 			{
@@ -459,20 +534,24 @@ function Favorites.registerEmitter(
 			{ id = "Emitter.Track.Stream.ValueMode", title = "Spawn rate · Value mode" },
 			{ id = "Emitter.AddBurst", title = "Add burst", icon = "ModeBurst" },
 		}
+
 	for _, entry in entries do
 		local function current(): (any, string?)
 			local targets, reason = targetsFor(true)
 			if not targets then
 				return nil, reason
 			end
+
 			local value: any
 			local found = false
+
 			for _, emitter in targets do
 				local nextValue, issue = binding:favoriteCurrent(emitter, entry.id)
 				if nextValue == nil then
 					reason = reason or issue
 					continue
 				end
+
 				if not found then
 					value = nextValue
 					found = true
@@ -480,8 +559,10 @@ function Favorites.registerEmitter(
 					value = false
 				end
 			end
+
 			return value, if found then nil else reason
 		end
+
 		registry:register({
 			id = entry.id,
 			title = entry.title,
@@ -489,19 +570,24 @@ function Favorites.registerEmitter(
 			group = "Emitter",
 			kind = if entry.options then "choice" else "action",
 			options = entry.options,
+
 			poll = function()
 				local latest, reason = current()
 				return latest ~= nil, reason
 			end,
+
 			value = current,
+
 			run = function(_, value)
 				local targets, reason = targetsFor(true)
 				if not targets then
 					return Favorites.failure(reason)
 				end
+
 				local plans: { Batch.Plan } = {}
 				local planned: { ParticleEmitter } = {}
 				local skipped, issue = 0, nil :: string?
+
 				for _, emitter in targets do
 					local plan, problem = binding:prepareFavorite(emitter, entry.id, value)
 					if not plan then
@@ -509,15 +595,19 @@ function Favorites.registerEmitter(
 						issue = issue or problem
 						continue
 					end
+
 					table.insert(plans, plan)
 					table.insert(planned, emitter)
 				end
+
 				if #plans == 0 then
 					return Favorites.failure(issue or reason)
 				end
+
 				local owns, contextCurrent = guard(planned)
 				local title = registry:title(entry.id, value) or entry.title
 				local count, problem = Batch.apply(plans, title, owns, contextCurrent)
+
 				return if count
 					then includeSkips(Favorites.changed(title, count), reason, skipped, issue)
 					else Favorites.failure(problem)

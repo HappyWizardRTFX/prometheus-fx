@@ -29,6 +29,7 @@ function Small.toolbar(
 	local fit = Fit.calculate(width, count, toolWidth, previous, leading)
 	local toolY = if belowModes or (fit.wrapped and not brightness) then 40 else 8
 	local presetY = if brightness and (fit.wrapped or belowModes) then toolY + toolHeight + 6 else 8
+
 	return {
 		fit = fit,
 		columns = columns,
@@ -51,6 +52,7 @@ function Small.normalWorks(
 	width, height = width - rail, height - Small.tabHeight
 	local ordinary = Small.toolbar(width, count, 4, false, false, nil)
 	local layout = Layout.calculate(width, height, inspector, reserve, { toolbarHeight = ordinary.bottom })
+
 	return layout.drawable and layout.inspector > 0
 end
 
@@ -71,6 +73,7 @@ function Small.rows(
 	local graph = if scrolls
 		then math.max(80, viewport - fixed - reserve - 12)
 		else viewport - fixed - reserve - fields - 8
+
 	return {
 		toolsY = toolsY,
 		fixed = fixed,

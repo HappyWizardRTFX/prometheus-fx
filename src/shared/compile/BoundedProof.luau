@@ -2,8 +2,11 @@
 local Types = require(script.Parent.Parent.Types)
 local Curve = require(script.Parent.Parent.curves.ScalarCurve)
 local ValueRange = require(script.Parent.Parent.ValueRange)
+
 local Proof = {}
+
 export type Zone = { left: number, right: number }
+
 local LIMIT = 16384
 
 local function values(source: Types.ValueSource, t: number): (number, number)
@@ -21,6 +24,7 @@ function Proof.hasWeighted(source: Types.ValueSource): boolean
 			end
 		end
 	end
+
 	return false
 end
 
@@ -36,6 +40,7 @@ local function range(
 	if c then
 		return Curve.errorRange(c, a, b, n0, n1)
 	end
+
 	local value = if channel == "value" then source.constant or 0 else 0
 	return math.min(value - n0, value - n1), math.max(value - n0, value - n1)
 end
@@ -49,21 +54,27 @@ function Proof.validate(
 	checkpoint: (() -> ())?
 ): (number?, number, string?)
 	local stack = {}
+
 	for i = 1, #cuts - 1 do
 		table.insert(stack, { cuts[i], cuts[i + 1] })
 	end
+
 	local maximum, work = 0, 0
+
 	while #stack > 0 do
 		work += 1
 		if work > LIMIT then
 			return nil, work, "Weighted range proof exceeded its work budget"
 		end
+
 		if checkpoint and work % 16 == 0 then
 			checkpoint()
 		end
+
 		local interval = table.remove(stack) :: { number }
 		local a, b = interval[1], interval[2]
 		local el, eh = range(source, "envelope", a, b, 0, 0)
+
 		local lower, upper =
 			Curve.bandRange(source.channels.value, source.channels.envelope, source.constant or 0, a, b)
 		if
@@ -74,14 +85,17 @@ function Proof.validate(
 		then
 			return nil, work, "Curve exceeds the numeric range"
 		end
+
 		if el < -1e-8 then
 			return nil, work, "Envelope becomes negative between keys"
 		end
+
 		for _, t in { a, (a + b) / 2, b } do
 			local p = ValueRange.sample(source, t, definition)
 			maximum = math.max(maximum, p.value + p.envelope)
 		end
 	end
+
 	-- A sampled lower bound on the actual maximum makes the tolerance stricter,
 	-- never looser, while validity/error themselves use certified enclosures.
 	return maximum, work, nil
@@ -100,21 +114,27 @@ function Proof.measureClipped(
 	definition: Types.PropertyDefinition
 ): (number, number, number, boolean)
 	local stack = {}
+
 	for i = 1, #cuts - 1 do
 		table.insert(stack, { cuts[i], cuts[i + 1] })
 	end
+
 	local worst, at, work, lower = 0, 0, 0, 0
+
 	while #stack > 0 do
 		work += 1
 		if work > LIMIT then
 			return math.huge, at, work, false
 		end
+
 		if checkpoint and work % 16 == 0 then
 			checkpoint()
 		end
+
 		local interval = table.remove(stack) :: { number }
 		local a, b = interval[1], interval[2]
 		local skip = false
+
 		if zones then
 			for _, z in zones do
 				if a >= z.left and b <= z.right then
@@ -123,17 +143,22 @@ function Proof.measureClipped(
 				end
 			end
 		end
+
 		if skip then
 			continue
 		end
+
 		local bound = 0
+
 		for _, sign in { -1, 0, 1 } do
 			local n0, n1 = nativeAt(a, sign), nativeAt(b, sign)
 			local low, high = ValueRange.errorBounds(source, a, b, definition, sign, n0, n1)
 			bound = math.max(bound, math.abs(low), math.abs(high))
 		end
+
 		for _, t in { a, (a + b) / 2, b } do
 			local p = ValueRange.sample(source, t, definition)
+
 			for _, sign in { -1, 0, 1 } do
 				local err = math.abs(p.value + sign * p.envelope - nativeAt(t, sign))
 				if err > lower then
@@ -141,6 +166,7 @@ function Proof.measureClipped(
 				end
 			end
 		end
+
 		if bound > lower + precision and b - a > 1e-13 then
 			local mid = (a + b) / 2
 			table.insert(stack, { a, mid })
@@ -149,6 +175,7 @@ function Proof.measureClipped(
 			worst = math.max(worst, bound)
 		end
 	end
+
 	return math.max(worst, lower), at, work, true
 end
 
@@ -161,18 +188,23 @@ function Proof.measure(
 	precision: number
 ): (number, number, number, boolean)
 	local stack = {}
+
 	for i = 1, #cuts - 1 do
 		table.insert(stack, { cuts[i], cuts[i + 1] })
 	end
+
 	local worst, at, work, lower = 0, 0, 0, 0
+
 	while #stack > 0 do
 		work += 1
 		if checkpoint and work % 16 == 0 then
 			checkpoint()
 		end
+
 		local interval = table.remove(stack) :: { number }
 		local a, b = interval[1], interval[2]
 		local skip = false
+
 		if zones then
 			for _, zone in zones do
 				if a >= zone.left and b <= zone.right then
@@ -181,9 +213,11 @@ function Proof.measure(
 				end
 			end
 		end
+
 		if skip then
 			continue
 		end
+
 		local n0, n1 = nativeAt(a, 0), nativeAt(b, 0)
 		local e0, e1 = nativeAt(a, 1) - n0, nativeAt(b, 1) - n1
 		local vl, vh = range(source, "value", a, b, n0, n1)
@@ -198,6 +232,7 @@ function Proof.measure(
 			math.abs(vl - eh),
 			math.abs(vh - el)
 		)
+
 		if source.channels.value and source.channels.envelope then
 			local pl, ph = Curve.pairRange(
 				source.channels.value,
@@ -208,6 +243,7 @@ function Proof.measure(
 				nativeAt(b, 1),
 				1
 			)
+
 			local ml, mh = Curve.pairRange(
 				source.channels.value,
 				source.channels.envelope,
@@ -217,6 +253,7 @@ function Proof.measure(
 				nativeAt(b, -1),
 				-1
 			)
+
 			if pl and ph and ml and mh then
 				bound = math.max(
 					math.abs(vl),
@@ -228,8 +265,10 @@ function Proof.measure(
 				)
 			end
 		end
+
 		for _, t in { a, (a + b) / 2, b } do
 			local v, e = values(source, t)
+
 			for _, sign in { -1, 0, 1 } do
 				local err = math.abs(v + sign * e - nativeAt(t, sign))
 				if err > lower then
@@ -237,10 +276,12 @@ function Proof.measure(
 				end
 			end
 		end
+
 		if bound > lower + precision and b - a > 1e-13 then
 			if work >= LIMIT then
 				return math.huge, at, work, false
 			end
+
 			local mid = (a + b) / 2
 			table.insert(stack, { a, mid })
 			table.insert(stack, { mid, b })
@@ -248,6 +289,8 @@ function Proof.measure(
 			worst = math.max(worst, bound)
 		end
 	end
+
 	return math.max(worst, lower), at, work, true
 end
+
 return Proof

@@ -2,6 +2,7 @@
 local Types = require(script.Parent.Parent.Shared.Types)
 local Encoding = game:GetService("EncodingService")
 local Json = game:GetService("HttpService")
+
 local Storage = {}
 
 local heading = "Brightness curve"
@@ -17,21 +18,26 @@ export type Projection = {
 	bakedBrightness: number?,
 	bakedColor: ColorSequence?,
 }
+
 export type Record = { mode: string, curve: string?, gradient: string?, state: Projection? }
 
 function Storage.points(sequence: ColorSequence): { Types.ColorPoint }
 	local result = {}
+
 	for _, key in sequence.Keypoints do
 		table.insert(result, { t = key.Time, r = key.Value.R, g = key.Value.G, b = key.Value.B })
 	end
+
 	return result
 end
 
 function Storage.sequence(points: { Types.ColorPoint }): ColorSequence
 	local keys = {}
+
 	for _, point in points do
 		table.insert(keys, ColorSequenceKeypoint.new(point.t, Color3.new(point.r, point.g, point.b)))
 	end
+
 	return ColorSequence.new(keys)
 end
 
@@ -43,6 +49,7 @@ local function readSequence(raw: any): ColorSequence?
 	if type(raw) ~= "table" or #raw < 2 or #raw > 20 then
 		return nil
 	end
+
 	for _, point in raw do
 		if
 			type(point) ~= "table"
@@ -58,6 +65,7 @@ local function readSequence(raw: any): ColorSequence?
 			return nil
 		end
 	end
+
 	local ok, sequence = pcall(Storage.sequence, raw)
 	return if ok then sequence else nil
 end
@@ -73,6 +81,7 @@ local function readState(raw: any): Projection?
 	then
 		return nil
 	end
+
 	local color = readSequence(raw.colors)
 	local bakedColor = readSequence(raw.bakedColors)
 	if
@@ -83,6 +92,7 @@ local function readState(raw: any): Projection?
 	then
 		return nil
 	end
+
 	return {
 		baseBrightness = raw.baseBrightness,
 		active = raw.active,
@@ -98,6 +108,7 @@ function Storage.legacyState(text: string?): Projection?
 	if not text or #text > 8192 then
 		return nil
 	end
+
 	local ok, raw = pcall(Json.JSONDecode, Json, text)
 	return if ok then readState(raw) else nil
 end
@@ -112,6 +123,7 @@ function Storage.summary(record: Record): string
 		then "saved draft"
 		elseif not state.active then "paused by Light influence"
 		else ("peak %.6g"):format(state.brightness)
+
 	return heading .. " · " .. description
 end
 
@@ -135,6 +147,7 @@ function Storage.pack(record: Record): string
 			}
 			else nil,
 	})
+
 	assert(#raw <= maxBytes, "Brightness authoring exceeds the storage limit")
 	local compressed = Encoding:CompressBuffer(buffer.fromstring(raw), compression, 1)
 	return Storage.summary(record) .. "\n" .. buffer.tostring(Encoding:Base64Encode(compressed))
@@ -145,12 +158,15 @@ function Storage.unpack(text: string): Record?
 	if not separator or #text > 2 * maxBytes then
 		return nil
 	end
+
 	local ok, raw = pcall(function()
 		local compressed = Encoding:Base64Decode(buffer.fromstring(string.sub(text, separator + 1)))
 		local bytes = Encoding:GetDecompressedBufferSize(compressed, compression)
 		assert(bytes and bytes <= maxBytes, "Brightness authoring exceeds the storage limit")
+
 		return Json:JSONDecode(buffer.tostring(Encoding:DecompressBuffer(compressed, compression)))
 	end)
+
 	if
 		not ok
 		or type(raw) ~= "table"
@@ -161,10 +177,12 @@ function Storage.unpack(text: string): Record?
 	then
 		return nil
 	end
+
 	local state = readState(raw.projection)
 	if raw.projection and not state then
 		return nil
 	end
+
 	return {
 		mode = raw.mode :: string,
 		curve = raw.curve :: string?,

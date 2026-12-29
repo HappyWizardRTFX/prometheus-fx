@@ -1,7 +1,10 @@
 --!strict
 local Shortcuts = {}
+
 local Names = require(script.Parent.ShortcutNames)
+
 Shortcuts.__index = Shortcuts
+
 export type Controller = typeof(setmetatable(
 	{} :: {
 		hovered: boolean,
@@ -15,6 +18,7 @@ export type Controller = typeof(setmetatable(
 	},
 	Shortcuts
 ))
+
 function Shortcuts.new(bindings: { [string]: string }): Controller
 	return setmetatable({
 		hovered = false,
@@ -27,6 +31,7 @@ function Shortcuts.new(bindings: { [string]: string }): Controller
 		bindings = bindings,
 	}, Shortcuts)
 end
+
 function Shortcuts.release(self: Controller)
 	self.owned = false
 	self.focused = false
@@ -34,15 +39,18 @@ function Shortcuts.release(self: Controller)
 	self.rightShift = false
 	table.clear(self.pressed)
 end
+
 function Shortcuts.chord(key: string, leftShift: boolean, control: boolean?, alt: boolean?): string
 	return (if control then "Control+" else "")
 		.. (if alt then "Alt+" else "")
 		.. (if leftShift then "LeftShift+" else "")
 		.. key
 end
+
 function Shortcuts.rearm(self: Controller)
 	table.clear(self.pressed)
 end
+
 function Shortcuts.key(
 	self: Controller,
 	key: string,
@@ -57,23 +65,31 @@ function Shortcuts.key(
 		self.rightShift = down
 		return nil
 	end
+
 	if not down then
 		self.pressed[key] = nil
 		return nil
 	end
+
 	if self.pressed[key] then
 		return nil
 	end
+
 	self.pressed[key] = true
+
 	if not self.focused or self.typing or not (self.hovered or self.owned) then
 		return nil
 	end
+
 	local chord = Shortcuts.chord(key, self.leftShift or self.rightShift, control, alt)
+
 	for action, value in self.bindings do
 		if value == chord and (table.find(Names.actions, action) or Names.commandParts(action)) then
 			return action
 		end
 	end
+
 	return nil
 end
+
 return Shortcuts

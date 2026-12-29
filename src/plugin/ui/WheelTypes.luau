@@ -5,8 +5,11 @@ export type Observer = {
 	record: (InputObject, GuiObject, boolean) -> (),
 	snapshot: () -> { enabled: boolean, frame: number, events: number, identities: number },
 }
+
 export type Steps = { base: number, shift: number, ctrl: number }
+
 local Theme = require(script.Parent.ThemeRegistry)
+
 export type Spec = {
 	visual: GuiObject?,
 	hoverColor: Theme.ColorRef?,
@@ -25,7 +28,9 @@ export type Spec = {
 	pending: (() -> boolean)?,
 	format: ((number) -> string)?,
 }
+
 export type Entry = { enter: (GuiObject?) -> (), leave: () -> (), target: GuiObject }
+
 export type Controller = {
 	attach: ({ GuiObject }, Spec, any) -> Entry,
 	route: (InputObject, GuiObject) -> boolean,
@@ -37,6 +42,7 @@ export type Controller = {
 	count: () -> number,
 	clearHover: () -> (),
 }
+
 export type Extra = {
 	caption: boolean?,
 	hoverColor: Theme.ColorRef?,
@@ -49,4 +55,5 @@ export type Extra = {
 	valid: (() -> boolean)?,
 	pending: (() -> boolean)?,
 }
+
 return {}

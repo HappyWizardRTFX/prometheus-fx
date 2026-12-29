@@ -9,6 +9,7 @@ local function reorder(codes: { number }, first: number, last: number, classes: 
 	-- The order of marks of the same class is significant. Keep it within each bucket.
 	local buckets: { [number]: { number } } = {}
 	local used: { number } = {}
+
 	for index = first, last do
 		local code = codes[index]
 		local class = classes[code]
@@ -18,10 +19,13 @@ local function reorder(codes: { number }, first: number, last: number, classes: 
 			buckets[class] = bucket
 			table.insert(used, class)
 		end
+
 		table.insert(bucket, code)
 	end
+
 	table.sort(used)
 	local index = first
+
 	for _, class in used do
 		for _, code in buckets[class] do
 			codes[index] = code
@@ -35,6 +39,7 @@ local function compose(starter: number, code: number, pairs: { [number]: number 
 	if leading >= 0 and leading < LCount and vowel >= 0 and vowel < VCount then
 		return SBase + (leading * VCount + vowel) * TCount
 	end
+
 	local syllable, trailing = starter - SBase, code - TBase
 	if
 		syllable >= 0
@@ -45,26 +50,32 @@ local function compose(starter: number, code: number, pairs: { [number]: number 
 	then
 		return starter + trailing
 	end
+
 	return pairs[starter * 0x110000 + code]
 end
 
 return function(value: string): string
 	local data = require(script.Parent.UnicodeNFCData)
+
 	local expanded: { number } = {}
 	local first, previousClass, needsOrder = 1, 0, false
+
 	local function append(code: number)
 		local class = data.classes[code] or 0
 		if class == 0 then
 			if needsOrder then
 				reorder(expanded, first, #expanded, data.classes)
 			end
+
 			first, needsOrder = #expanded + 2, false
 		elseif class < previousClass then
 			needsOrder = true
 		end
+
 		table.insert(expanded, code)
 		previousClass = class
 	end
+
 	for _, code in utf8.codes(value) do
 		local syllable = code - SBase
 		if syllable >= 0 and syllable < SCount then
@@ -85,12 +96,14 @@ return function(value: string): string
 			end
 		end
 	end
+
 	if needsOrder then
 		reorder(expanded, first, #expanded, data.classes)
 	end
 
 	local composed: { number } = {}
 	local starter, lastClass = 0, 0
+
 	for _, code in expanded do
 		local class = data.classes[code] or 0
 		if starter > 0 and (lastClass == 0 or lastClass < class) then
@@ -100,15 +113,21 @@ return function(value: string): string
 				continue
 			end
 		end
+
 		table.insert(composed, code)
+
 		if class == 0 then
 			starter = #composed
 		end
+
 		lastClass = class
 	end
+
 	local result: { string } = table.create(#composed)
+
 	for index, code in composed do
 		result[index] = utf8.char(code)
 	end
+
 	return table.concat(result)
 end

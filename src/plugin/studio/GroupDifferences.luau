@@ -5,11 +5,13 @@ local NumberFormat = require(script.Parent.Parent.editor.NumberFormat)
 local TextureId = require(script.Parent.TextureId)
 
 local Differences = {}
+
 export type Match = {
 	kind: string,
 	field: string?,
 	index: number?,
 }
+
 export type Row = {
 	key: string,
 	label: string,
@@ -19,6 +21,7 @@ export type Row = {
 	target: string,
 	match: Match?,
 }
+
 export type Report = { rows: { Row }, count: number }
 export type Rosters = { [string]: Group.Roster }
 
@@ -34,6 +37,7 @@ local emitterFields = {
 	{ "Stream.start", "Start after", "Stream", "start" },
 	{ "Stream.forTime", "For", "Stream", "forTime" },
 }
+
 local streamFields = {
 	{ "value", "Spawn rate", "rate" },
 	{ "hold", "New pick every", "hold" },
@@ -44,6 +48,7 @@ local streamFields = {
 	{ "start", "Start after", "start" },
 	{ "forTime", "For", "forTime" },
 }
+
 local burstFields = {
 	{ "value", "Count", "count" },
 	{ "mode", "Once/Repeat", "mode" },
@@ -51,11 +56,13 @@ local burstFields = {
 	{ "times", "Times", "times" },
 	{ "every", "Every", "every" },
 }
+
 local footerFields = {
 	{ "WhenDone", "When done", "WhenDone" },
 	{ "Vanish", "Vanish time", "Vanish" },
 	{ "AutoPlay", "Plays", "AutoPlay" },
 }
+
 local mediaFields = {
 	{ "Texture", "Texture" },
 	{ "FlipbookLayout", "Layout" },
@@ -64,18 +71,22 @@ local mediaFields = {
 	{ "FlipbookFramerate", "Frames per second" },
 	{ "FlipbookMode", "Playback" },
 }
+
 local function describe(member: Group.Member): string
 	local source = member.source
 	if source and source.kind == "ColorGradient" then
 		return Group.gradientSummary(source)
 	end
+
 	local curve = source and source.channels.value
 	if curve and #curve.keys > 0 then
 		local keys = curve.keys
 		local low, high = keys[1].value, keys[1].value
+
 		for _, point in keys do
 			low, high = math.min(low, point.value), math.max(high, point.value)
 		end
+
 		return if low == high
 			then NumberFormat.display(low)
 			else ("%d keys · %s–%s · %s → %s"):format(
@@ -86,9 +97,11 @@ local function describe(member: Group.Member): string
 				NumberFormat.display(keys[#keys].value)
 			)
 	end
+
 	if typeof(member.native) == "Content" then
 		return member.native.Uri or "No image"
 	end
+
 	return "No value"
 end
 
@@ -99,19 +112,23 @@ end
 local function collect(members: { Group.Member }, read: (Group.Member) -> string): { string }
 	local values, seen = {}, {}
 	local distinct = 0
+
 	for _, member in members do
 		local value = read(member)
 		if not seen[value] then
 			seen[value] = true
 			distinct += 1
+
 			if #values < 3 then
 				table.insert(values, value)
 			end
 		end
 	end
+
 	if distinct > 3 then
 		table.insert(values, "+" .. tostring(distinct - 3))
 	end
+
 	return values
 end
 
@@ -127,25 +144,32 @@ local function addDetail(
 	if not lead then
 		return
 	end
+
 	local starred = detail(lead, key)
 	if leadOnly and starred == nil then
 		return
 	end
+
 	local peers = {}
+
 	for _, member in roster.differences do
 		if detail(member, key) ~= starred then
 			table.insert(peers, member)
 		end
 	end
+
 	if #peers == 0 then
 		return
 	end
+
 	local function display(value: string?): string
 		if value == nil then
 			return "Missing"
 		end
+
 		return if string.match(key, "^Stream%d*%.hold$") ~= nil then value .. " s" else value
 	end
+
 	table.insert(rows, {
 		key = key,
 		label = label,
@@ -178,24 +202,31 @@ local function emitterRows(rows: { Row }, roster: Group.Roster)
 	if not lead then
 		return
 	end
+
 	local leadOnly = false
 	local maxStreams = lead.streamCount or (if detail(lead, "Stream.value") ~= nil then 1 else 0)
 	local maxBursts = lead.burstCount or 0
+
 	for _, member in roster.differences do
 		maxStreams = math.max(
 			maxStreams,
 			member.streamCount or (if detail(member, "Stream.value") ~= nil then 1 else 0)
 		)
+
 		maxBursts = math.max(maxBursts, member.burstCount or 0)
+
 		if detail(member, "Mode") ~= detail(lead, "Mode") then
 			leadOnly = true
 		end
 	end
+
 	for _, field in emitterFields do
 		addDetail(rows, roster, field[1], field[2], { kind = field[3], field = field[4] }, leadOnly)
 	end
+
 	for index = 2, maxStreams do
 		local prefix = "Stream" .. tostring(index) .. "."
+
 		for _, field in streamFields do
 			addDetail(rows, roster, prefix .. field[1], ("Stream %d · %s"):format(index, field[2]), {
 				kind = "Stream",
@@ -204,8 +235,10 @@ local function emitterRows(rows: { Row }, roster: Group.Roster)
 			}, leadOnly)
 		end
 	end
+
 	for index = 1, maxBursts do
 		local prefix = "Burst" .. tostring(index) .. "."
+
 		for _, field in burstFields do
 			addDetail(rows, roster, prefix .. field[1], ("Burst %d · %s"):format(index, field[2]), {
 				kind = "Burst",
@@ -214,6 +247,7 @@ local function emitterRows(rows: { Row }, roster: Group.Roster)
 			}, leadOnly)
 		end
 	end
+
 	for _, field in footerFields do
 		local match = if field[1] == "AutoPlay" and not lead.controlled then nil else { kind = field[3] }
 		addDetail(rows, roster, field[1], field[2], match, leadOnly)
@@ -226,11 +260,13 @@ local textureCache = setmetatable({} :: { [Group.Roster]: Report }, { __mode = "
 local curveCache = setmetatable({} :: { [Rosters]: Report }, { __mode = "k" })
 function Differences.compute(module: string, rosters: Rosters): Report
 	local rows: { Row } = {}
+
 	if module == "Curves" then
 		local cached = curveCache[rosters]
 		if cached then
 			return cached
 		end
+
 		for _, property in Definitions.product do
 			addWhole(
 				rows,
@@ -240,6 +276,7 @@ function Differences.compute(module: string, rosters: Rosters): Report
 				{ kind = "Curve", field = property.id }
 			)
 		end
+
 		local brightness = Definitions.Brightness
 		addWhole(
 			rows,
@@ -248,6 +285,7 @@ function Differences.compute(module: string, rosters: Rosters): Report
 			"Brightness",
 			{ kind = "Curve", field = brightness.id }
 		)
+
 		local lighting = rosters[Group.lightingKey]
 		if lighting and #lighting.differences > 0 then
 			addDetail(
@@ -257,6 +295,7 @@ function Differences.compute(module: string, rosters: Rosters): Report
 				"Light influence",
 				{ kind = "Lighting", field = "LightInfluence" }
 			)
+
 			addDetail(
 				rows,
 				lighting,
@@ -265,19 +304,23 @@ function Differences.compute(module: string, rosters: Rosters): Report
 				{ kind = "Lighting", field = "LightEmission" }
 			)
 		end
+
 		local result = { rows = rows, count = #rows }
 		curveCache[rosters] = result
 		return result
 	end
+
 	local roster = rosters[module]
 	if not roster or #roster.differences == 0 then
 		return empty
 	end
+
 	local cache = if module == "Emitter" then emitterCache else textureCache
 	local cached = cache[roster]
 	if cached then
 		return cached
 	end
+
 	if module == "Emitter" then
 		emitterRows(rows, roster)
 	elseif roster.lead and roster.lead.details then
@@ -289,6 +332,7 @@ function Differences.compute(module: string, rosters: Rosters): Report
 				or key == "FlipbookFramerate"
 				or key == "FlipbookMode"
 				or (key == "Texture" and TextureId.parse(roster.lead.details.Texture or "") ~= nil)
+
 			addDetail(
 				rows,
 				roster,
@@ -297,12 +341,14 @@ function Differences.compute(module: string, rosters: Rosters): Report
 				if supported then { kind = "Texture", field = key } else nil
 			)
 		end
+
 		if #rows == 0 then
 			addWhole(rows, roster, "Texture", "Texture", nil)
 		end
 	else
 		addWhole(rows, roster, "Texture", "Texture", { kind = "Texture", field = "Texture" })
 	end
+
 	local result = { rows = rows, count = #rows }
 	cache[roster] = result
 	return result

@@ -2,13 +2,16 @@
 local Session = require(script.Parent.EditorSession)
 local Store = require(script.Parent.Parent.studio.DocumentStore)
 local Commands = require(script.Parent.Commands)
+
 local Gesture = {}
+
 export type Gesture = {
 	keyId: string,
 	move: (number) -> boolean,
 	timeAt: (number) -> number?,
 	finish: (boolean) -> (),
 }
+
 function Gesture.begin(
 	s: Session.Session,
 	keyId: string,
@@ -20,9 +23,11 @@ function Gesture.begin(
 	if s.ending then
 		s:settle()
 	end
+
 	if not s:isEditable() or s.operation or not s:begin() then
 		return nil
 	end
+
 	local token = if s.operation then s.operation.token else ""
 	local epoch = s.epoch
 	local newId = if duplicate then Store.id() else keyId
@@ -30,6 +35,7 @@ function Gesture.begin(
 	local limit = if not duplicate
 		then Commands.colorMove(s.document.source.channels.r, ids, crossing)
 		else nil
+
 	local done = false
 	local function owns(): boolean
 		return not done
@@ -38,10 +44,12 @@ function Gesture.begin(
 			and s.operation ~= nil
 			and s.operation.token == token
 	end
+
 	local function move(dt: number): boolean
 		if not owns() then
 			return false
 		end
+
 		return s:queueGesture(if duplicate
 			then {
 				kind = "Duplicate",
@@ -61,17 +69,22 @@ function Gesture.begin(
 				snapStep = snapStep,
 			})
 	end
+
 	if duplicate and not move(0) then
 		s:cancel()
 		return nil
 	end
+
 	s:select(if duplicate then { [newId] = true } else ids, newId)
+
 	return {
 		keyId = newId,
 		move = move,
+
 		timeAt = function(dt: number): number?
 			return if limit then limit.time + Commands.colorDelta(limit, dt, snapStep) else nil
 		end,
+
 		finish = function(cancel: boolean)
 			if owns() then
 				if cancel then
@@ -80,8 +93,10 @@ function Gesture.begin(
 					s:commit()
 				end
 			end
+
 			done = true
 		end,
 	}
 end
+
 return Gesture

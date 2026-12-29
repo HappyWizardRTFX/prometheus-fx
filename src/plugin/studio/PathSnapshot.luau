@@ -4,7 +4,9 @@ local Schema = require(script.Parent.Parent.Runtime.Schema)
 local Temporary = require(script.Parent.TemporaryPreview)
 local Timing = require(script.Parent.SpawnTiming)
 local Scope = require(script.Parent.Parent.ui.Scope)
+
 local Snapshot = {}
+
 type ReadAuthored = (ParticleEmitter, string) -> (any, string?)
 
 local properties = table.freeze({
@@ -31,9 +33,11 @@ function Snapshot.carrier(emitter: ParticleEmitter): (Attachment | BasePart)?
 	if not parent or not emitter:IsDescendantOf(workspace) or Temporary.is(emitter) then
 		return nil
 	end
+
 	if parent:IsA("Attachment") then
 		return parent
 	end
+
 	return if Schema.isPartContainer(parent) then parent :: BasePart else nil
 end
 
@@ -41,6 +45,7 @@ local function partOf(carrier: Attachment | BasePart): BasePart?
 	local base = if Schema.isPartContainer(carrier)
 		then carrier
 		else carrier:FindFirstAncestorWhichIsA("BasePart")
+
 	return if base and Schema.isPartContainer(base) then base :: BasePart else nil
 end
 
@@ -66,11 +71,13 @@ function Snapshot.watch(
 	for _, property in properties do
 		scope:track(emitter:GetPropertyChangedSignal(property):Connect(dirty))
 	end
+
 	scope:track(emitter.AttributeChanged:Connect(function(name)
 		if Schema.isScheduleAttribute(name) or name == "PFXSpawnVersion" then
 			dirty()
 		end
 	end))
+
 	scope:track(emitter.AncestryChanged:Connect(rebind))
 	scope:track(workspace:GetPropertyChangedSignal("GlobalWind"):Connect(dirty))
 	local base = partOf(carrier)
@@ -79,10 +86,13 @@ function Snapshot.watch(
 			scope:track(base:GetPropertyChangedSignal(property):Connect(dirty))
 		end
 	end
+
 	if carrier:IsA("Bone") then
 		scope:track(carrier:GetPropertyChangedSignal("Transform"):Connect(dirty))
 	end
+
 	scope:track(carrier:GetPropertyChangedSignal("CFrame"):Connect(dirty))
+
 	if Schema.isPartContainer(carrier) then
 		scope:track((carrier :: BasePart):GetPropertyChangedSignal("Size"):Connect(dirty))
 	else
@@ -94,11 +104,13 @@ function Snapshot.watch(
 			elseif Schema.isPartContainer(ancestor) then
 				scope:track((ancestor :: BasePart):GetPropertyChangedSignal("CFrame"):Connect(dirty))
 			end
+
 			if ancestor:IsA("Bone") then
 				scope:track(ancestor:GetPropertyChangedSignal("Transform"):Connect(dirty))
 			elseif Schema.isPartContainer(ancestor) or ancestor:IsA("Terrain") then
 				break
 			end
+
 			ancestor = ancestor.Parent
 		end
 	end
@@ -113,6 +125,7 @@ function Snapshot.read(
 	if typeof(life) ~= "NumberRange" then
 		return nil
 	end
+
 	local color = authored(emitter, "Color")
 	local authoredRate = authored(emitter, "Rate")
 	local rate = if type(authoredRate) == "number" then authoredRate else emitter.Rate
@@ -122,9 +135,11 @@ function Snapshot.read(
 		local low, high = Timing.eitherBounds(either)
 		life = NumberRange.new(low, high)
 	end
+
 	local base = partOf(carrier)
 	local pose = Snapshot.pose(carrier, Snapshot.bone(carrier))
 	local motion = base and (emitter.VelocityInheritance ~= 0 or emitter.LockedToPart)
+
 	return {
 		pose = pose,
 		partial = emitter.ShapePartial,

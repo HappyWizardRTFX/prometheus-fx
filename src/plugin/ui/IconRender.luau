@@ -1,7 +1,9 @@
 --!strict
 local Gui = require(script.Parent.Gui)
 local Geometry = require(script.Parent.IconGeometry)
+
 local Render = {}
+
 local function path(
 	root: Frame,
 	points: { { number } },
@@ -13,6 +15,7 @@ local function path(
 	local stroke = Instance.new("Path2D")
 	stroke.Name = "IconPath"
 	local controls = {}
+
 	for _, point in points do
 		table.insert(
 			controls,
@@ -23,6 +26,7 @@ local function path(
 			)
 		)
 	end
+
 	if closed then
 		local supported = pcall(function()
 			stroke.Closed = true
@@ -31,13 +35,16 @@ local function path(
 			table.insert(controls, controls[1])
 		end
 	end
+
 	stroke:SetControlPoints(controls)
 	stroke.Color3, stroke.Thickness, stroke.ZIndex = color, math.max(1.5, width * k), root.ZIndex
 	stroke.Parent = root
 end
+
 local function rounded(args: { number }): { { number } }
 	local x, y, w, h, r = args[1], args[2], args[3], args[4], args[5]
 	local c = r * 0.5523
+
 	return {
 		{ x + r, y, -c, 0 },
 		{ x + w - r, y, 0, 0, c, 0 },
@@ -49,9 +56,11 @@ local function rounded(args: { number }): { { number } }
 		{ x, y + r, 0, 0, 0, -c },
 	}
 end
+
 function Render.render(parent: GuiObject, kind: string, color: Color3, size: number): Frame
 	local primitives = assert(Geometry[kind], "Unknown approved icon")
 	local k = size / 24
+
 	local root = Gui.frame(parent, {
 		Name = kind .. "Icon",
 		BackgroundTransparency = 1,
@@ -61,8 +70,10 @@ function Render.render(parent: GuiObject, kind: string, color: Color3, size: num
 		ZIndex = parent.ZIndex + 1,
 		Interactable = false,
 	})
+
 	for _, primitive in primitives do
 		local args = primitive.args or {}
+
 		if primitive.kind == "path" then
 			path(
 				root,
@@ -95,18 +106,22 @@ function Render.render(parent: GuiObject, kind: string, color: Color3, size: num
 				Interactable = false,
 				ZIndex = root.ZIndex,
 			})
+
 			local corner = Instance.new("UICorner")
 			corner.CornerRadius = UDim.new(0.5, 0)
 			corner.Parent = dot
 		elseif primitive.kind == "fill" then
 			local points = assert(primitive.pts, "Icon fill requires vertices")
 			local low, high = math.huge, -math.huge
+
 			for _, p in points do
 				low, high = math.min(low, p[2] * k), math.max(high, p[2] * k)
 			end
+
 			for row = math.ceil(low), math.floor(high) - 1 do
 				local intersections = {}
 				local y = row + 0.5
+
 				for i, a in points do
 					local b = points[i % #points + 1]
 					local ay, by = a[2] * k, b[2] * k
@@ -114,10 +129,13 @@ function Render.render(parent: GuiObject, kind: string, color: Color3, size: num
 						table.insert(intersections, (a[1] + (b[1] - a[1]) * (y - ay) / (by - ay)) * k)
 					end
 				end
+
 				if #intersections >= 2 then
 					table.sort(intersections)
+
 					local left, right =
 						math.round(intersections[1]), math.round(intersections[#intersections])
+
 					Gui.frame(root, {
 						Name = "IconFill",
 						Position = UDim2.fromOffset(left, row),
@@ -130,6 +148,8 @@ function Render.render(parent: GuiObject, kind: string, color: Color3, size: num
 			end
 		end
 	end
+
 	return root
 end
+
 return Render

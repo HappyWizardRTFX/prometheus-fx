@@ -10,6 +10,7 @@ local Gallery = {
 	maximumBytes = 64 * 1024 * 1024,
 	maximumSavedBytes = 2 * 1024 * 1024,
 }
+
 local algorithm = Enum.CompressionAlgorithm.Zstd
 local maximumAxis, legacyImageBytes = 1024, 6 * 1024 * 1024
 local storageError = "Studio could not save the From Disk gallery. Try again."
@@ -23,11 +24,13 @@ type StoredFlipbook = {
 	maximumRate: number?,
 	preserveFramerate: boolean?,
 }
+
 export type SavedMetadata = {
 	createdAssetId: number?,
 	assetId: number?,
 	flipbook: StoredFlipbook?,
 }
+
 export type Record = SavedMetadata & {
 	id: string,
 	name: string,
@@ -36,6 +39,7 @@ export type Record = SavedMetadata & {
 	height: number,
 	pixels: string,
 }
+
 export type Store = {
 	read: () -> ({ Record }?, boolean),
 	update: (({ Record }) -> (boolean, string?), () -> boolean) -> (boolean, string?),
@@ -73,11 +77,14 @@ local function records(raw: any, rejected: { [string]: string }): ({ Record }?, 
 	if raw == nil then
 		return {}, false
 	end
+
 	if type(raw) ~= "table" or raw.version ~= 1 or type(raw.entries) ~= "table" then
 		return nil, false
 	end
+
 	local ids = {}
 	local ordered: { Record } = {}
+
 	for index = 1, Gallery.maximumEntries do
 		local record = raw.entries[index] or raw.entries[tostring(index)]
 		if valid(record) and not ids[record.id] then
@@ -91,19 +98,24 @@ local function records(raw: any, rejected: { [string]: string }): ({ Record }?, 
 			end
 		end
 	end
+
 	local count = 0
+
 	for _ in raw.entries do
 		count += 1
 	end
+
 	return ordered, count ~= #ordered
 end
 
 local function totals(entries: { Record }): (number, number)
 	local original, encoded = 0, 0
+
 	for _, entry in entries do
 		original += entry.bytes
 		encoded += #entry.pixels
 	end
+
 	return original, encoded
 end
 
@@ -117,40 +129,50 @@ end
 function Gallery.new(pluginInstance: Plugin): Store
 	local rejected: { [string]: string } = {}
 	local writing = false
+
 	-- The engine returns settings values as detached tables. Avoid JSON copying every pixel string.
 	local function unchanged(value: any): any
 		return value
 	end
+
 	local function read(): ({ Record }?, boolean)
 		local available, raw = Settings.get(pluginInstance, Gallery.key, false, unchanged)
 		if not available then
 			return nil, false
 		end
+
 		return records(raw, rejected)
 	end
+
 	local function save(edit: ({ Record }) -> (boolean, string?), current: () -> boolean): (boolean, string?)
 		local previous = read()
 		if not previous or not current() then
 			return false, storageError
 		end
+
 		local entries = table.clone(previous)
 		local ok, issue = edit(entries)
 		if not ok then
 			return false, issue
 		end
+
 		if #entries > Gallery.maximumEntries or not current() then
 			return false, storageError
 		end
+
 		for _, entry in entries do
 			if not valid(entry) then
 				return false, storageError
 			end
 		end
+
 		if Settings.equal(previous, entries) then
 			return true, nil
 		end
+
 		local original, encoded = totals(entries)
 		local priorOriginal, priorEncoded = totals(previous)
+
 		-- Legacy galleries can update metadata or shrink without growing their payload.
 		if
 			(encoded > Gallery.maximumSavedBytes and encoded > priorEncoded)
@@ -158,26 +180,33 @@ function Gallery.new(pluginInstance: Plugin): Store
 		then
 			return false, "From Disk saved limit reached."
 		end
+
 		local written = pcall(pluginInstance.SetSetting, pluginInstance, Gallery.key, {
 			version = 1,
 			entries = entries,
 		})
 		local stored = if written then read() else nil
 		local confirmed = stored ~= nil and Settings.equal(stored, entries)
+
 		return confirmed, if confirmed then nil else storageError
 	end
+
 	return {
 		read = read,
+
 		quarantine = function(record)
 			rejected[record.id] = Encoding:ComputeStringHash(record.pixels, Enum.HashAlgorithm.Sha256)
 		end,
+
 		update = function(edit, current)
 			if writing then
 				return false, storageError
 			end
+
 			writing = true
 			local ok, saved, issue = pcall(save, edit, current)
 			writing = false
+
 			return ok and saved == true, if ok then issue else storageError
 		end,
 	}
@@ -188,11 +217,13 @@ function Gallery.capture(id: string, name: string, bytes: number, image: Editabl
 	if not integerIn(size.X, maximumAxis) or not integerIn(size.Y, maximumAxis) then
 		return nil
 	end
+
 	local rgba = image:ReadPixelsBuffer(Vector2.zero, size)
 	local packed = Encoding:CompressBuffer(rgba, algorithm)
 	if math.ceil(buffer.len(packed) / 3) * 4 > Gallery.maximumSavedBytes then
 		return nil
 	end
+
 	local record: Record = {
 		id = id,
 		name = name,
@@ -201,6 +232,7 @@ function Gallery.capture(id: string, name: string, bytes: number, image: Editabl
 		height = size.Y,
 		pixels = buffer.tostring(Encoding:Base64Encode(packed)),
 	}
+
 	return if valid(record) then record else nil
 end
 
@@ -210,13 +242,16 @@ function Gallery.open(record: Record): (EditableImage?, boolean)
 		local packed = Encoding:Base64Decode(buffer.fromstring(record.pixels))
 		local expected = size.X * size.Y * 4
 		assert(Encoding:GetDecompressedBufferSize(packed, algorithm) == expected, "Invalid image size")
+
 		local pixels = Encoding:DecompressBuffer(packed, algorithm)
 		assert(buffer.len(pixels) == expected, "Invalid pixel data")
 		return pixels
 	end)
+
 	if not ok then
 		return nil, true
 	end
+
 	local image: EditableImage? = nil
 	local opened = pcall(function()
 		local created =
@@ -224,9 +259,11 @@ function Gallery.open(record: Record): (EditableImage?, boolean)
 		image = created
 		created:WritePixelsBuffer(Vector2.zero, size, rgba)
 	end)
+
 	if not opened and image then
 		image:Destroy()
 	end
+
 	return if opened then image else nil, false
 end
 
@@ -253,20 +290,24 @@ function Gallery.withMetadata(
 			preserveFramerate = patch.preserveFramerate,
 		}
 		else nil
+
 	return nextRecord
 end
 
 function Gallery.metadata(record: Record): (number?, number?, Flipbook.Patch?)
 	local stored = record.flipbook
 	local patch: Flipbook.Patch? = nil
+
 	if type(stored) == "table" then
 		local layout
+
 		for _, value in Enum.ParticleFlipbookLayout:GetEnumItems() do
 			if value.Name == stored.layout then
 				layout = value
 				break
 			end
 		end
+
 		local low, high = stored.minimumRate, stored.maximumRate
 		patch = {
 			layout = layout,
@@ -282,6 +323,7 @@ function Gallery.metadata(record: Record): (number?, number?, Flipbook.Patch?)
 			preserveFramerate = stored.preserveFramerate == true,
 		}
 	end
+
 	return assetId(record.createdAssetId), assetId(record.assetId), patch
 end
 

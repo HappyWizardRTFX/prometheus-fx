@@ -5,9 +5,11 @@ local Pointer = {}
 function Pointer.localPoint(widgetPoint: Vector2, surfaceOrigin: Vector2): Vector2
 	return widgetPoint - surfaceOrigin
 end
+
 function Pointer.contains(point: Vector2, size: Vector2): boolean
 	return point.X >= 0 and point.Y >= 0 and point.X <= size.X and point.Y <= size.Y
 end
+
 function Pointer.claim(
 	current: Enum.UserInputType?,
 	state: Enum.UserInputState?,
@@ -15,6 +17,7 @@ function Pointer.claim(
 ): boolean
 	return current ~= kind or state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel
 end
+
 function Pointer.release(
 	state: Enum.UserInputState,
 	_observedDownOutside: boolean,
@@ -24,9 +27,12 @@ function Pointer.release(
 	if state == Enum.UserInputState.Cancel then
 		return "Cancel"
 	end
+
 	if state == Enum.UserInputState.End then
 		return "Commit"
 	end
+
 	return "Continue"
 end
+
 return Pointer

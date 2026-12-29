@@ -3,12 +3,16 @@ local Gui = require(script.Parent.Gui)
 local Icons = require(script.Parent.Icons)
 local PanelScale = require(script.Parent.PanelScale)
 local Tokens = require(script.Parent.DesignTokens)
+
 local Empty = {}
+
 export type Variant = "Curves" | "Texture" | "Emitter"
+
 export type Options = {
 	variant: Variant?,
 	icon: string?,
 }
+
 function Empty.new(parent: GuiObject, options: Options?)
 	local variant: Variant = if options and options.variant then options.variant else "Curves"
 	local iconKind = if options and options.icon
@@ -16,8 +20,10 @@ function Empty.new(parent: GuiObject, options: Options?)
 		elseif variant == "Texture" then "Texture"
 		elseif variant == "Emitter" then "Emitter"
 		else "Curves"
+
 	local isTexture = variant == "Texture"
 	local isEmitter = variant == "Emitter"
+
 	local root = Gui.frame(parent, {
 		Name = "EmptyState",
 		Size = UDim2.fromScale(1, 1),
@@ -26,11 +32,13 @@ function Empty.new(parent: GuiObject, options: Options?)
 		ZIndex = 12,
 		Visible = false,
 	})
+
 	if isTexture then
 		Gui.stroke(root, Gui.tint("border", Gui.colors.border), 1)
 	elseif isEmitter then
 		Gui.corner(root, 6)
 		Gui.stroke(root, Gui.tint("border", Gui.colors.border), 1)
+
 		for i = 1, 3 do
 			local lane = Gui.frame(root, {
 				Name = "TrackLane" .. i,
@@ -42,6 +50,7 @@ function Empty.new(parent: GuiObject, options: Options?)
 				ZIndex = 12,
 			})
 			Gui.corner(lane, 5)
+
 			local laneStroke =
 				Gui.stroke(lane, Gui.tint("streamBlockStroke", Tokens.colors.streamBlockStroke), 1)
 			laneStroke.Transparency = 0.45
@@ -60,6 +69,7 @@ function Empty.new(parent: GuiObject, options: Options?)
 			end
 		end
 	end
+
 	local group = Gui.frame(root, {
 		Name = "Message",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -68,6 +78,7 @@ function Empty.new(parent: GuiObject, options: Options?)
 		BackgroundTransparency = 1,
 		ZIndex = 13,
 	})
+
 	local tile = Gui.frame(group, {
 		Name = "Tile",
 		Position = UDim2.new(0.5, -20, 0, 0),
@@ -77,7 +88,9 @@ function Empty.new(parent: GuiObject, options: Options?)
 	})
 	Gui.corner(tile, 8)
 	Gui.stroke(tile, Gui.tint("selStroke", Tokens.colors.selStroke), 1)
+
 	Icons.mount(tile, iconKind, Gui.colors.accent, 24)
+
 	local label = Gui.label(group, {
 		Name = "Caption",
 		Text = "Select an emitter",
@@ -91,6 +104,7 @@ function Empty.new(parent: GuiObject, options: Options?)
 	})
 	Gui.corner(label, 13)
 	Gui.stroke(label, Gui.tint("border", Gui.colors.border), 1)
+
 	local function fitHeight()
 		local h = PanelScale.logicalSize(root).Y
 		local compact = h > 0 and h < 84
@@ -99,8 +113,10 @@ function Empty.new(parent: GuiObject, options: Options?)
 		group.Size = UDim2.fromOffset(136, if compact then 26 else 72)
 		label.Position = UDim2.fromOffset(0, if compact then 0 else 46)
 	end
+
 	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitHeight)
 	fitHeight()
 	return root, label
 end
+
 return Empty

@@ -9,9 +9,13 @@ local History = require(script.Parent.History)
 local Metadata = require(script.Parent.AuthoringMetadata)
 local EditorState = require(script.Parent.Parent.Runtime.EditorState)
 local TextureOverrides = require(script.Parent.TextureOverrides)
+
 local Target = {}
+
 local Temporary = require(script.Parent.TemporaryPreview)
+
 Target.__index = Target
+
 export type Controller = typeof(setmetatable(
 	{} :: {
 		definition: Types.PropertyDefinition,
@@ -24,6 +28,7 @@ export type Controller = typeof(setmetatable(
 	},
 	Target
 ))
+
 function Target.new(definition: Types.PropertyDefinition, onChanged: () -> ()): Controller
 	return setmetatable({
 		definition = definition,
@@ -34,27 +39,34 @@ function Target.new(definition: Types.PropertyDefinition, onChanged: () -> ()): 
 		brightnessObserver = ColorLighting.nativeObserver(),
 	}, Target)
 end
+
 function Target.release(self: Controller)
 	if self.session then
 		self.session:close()
 		self.session = nil
 	end
 end
+
 export type WrapBinding = (
 	Instance,
 	Types.PropertyDefinition,
 	Session.PropertyBinding
 ) -> (Session.PropertyBinding, Session.History?)
+
 function Target.bind(self: Controller, instance: Instance?, wrap: WrapBinding?): Session.Session?
 	if Temporary.is(instance) then
 		instance = nil
 	end
+
 	self:release()
+
 	if instance ~= self.target then
 		self.brightnessObserver.bind(nil, nil)
 		self.colorLighting = nil
 	end
+
 	self.target = instance
+
 	if instance then
 		local binding
 		local model = self.colorLighting
@@ -63,6 +75,7 @@ function Target.bind(self: Controller, instance: Instance?, wrap: WrapBinding?):
 			model, self.colorLighting = fresh, fresh
 			self.brightnessObserver.bind(instance, fresh)
 		end
+
 		if
 			model
 			and (
@@ -74,47 +87,60 @@ function Target.bind(self: Controller, instance: Instance?, wrap: WrapBinding?):
 		else
 			binding = Binding.new(instance, self.definition)
 		end
+
 		local history: Session.History? = nil
+
 		if wrap then
 			binding, history = wrap(instance, self.definition, binding)
 		end
+
 		local session = Session.new(self.definition, binding, history or History.new())
 		session.onChanged = self.onChanged
 		self.session = session
 	end
+
 	return self.session
 end
+
 function Target.close(self: Controller)
 	self:release()
 	self.brightnessObserver.close()
 end
+
 function Target.refresh(self: Controller)
 	local s = self.session
 	if s then
 		s:reload()
 	end
 end
+
 type AuthoredReader = (ParticleEmitter, string) -> (any, string?)
+
 local function restoreCopy(source: Instance, copy: Instance, authored: AuthoredReader?)
 	if source:IsA("ParticleEmitter") and copy:IsA("ParticleEmitter") then
 		if authored then
 			local properties: any = copy
+
 			for _, property in { "Rate", "Enabled", "Lifetime" } do
 				local value, issue = authored(source, property)
 				assert(value ~= nil and not issue, issue or "Authored particle property unavailable")
 				properties[property] = value
 			end
 		end
+
 		if EditorState.preview(source) or EditorState.solo(source) then
 			copy.Enabled = EditorState.authoredEnabled(source)
 		end
+
 		local display = TextureOverrides.copy(source)
 		if display then
 			copy.LocalTransparencyModifier = display.LocalTransparencyModifier
 		end
 	end
+
 	local children = copy:GetChildren()
 	local index = 0
+
 	for _, child in source:GetChildren() do
 		if child.Archivable then
 			index += 1
@@ -123,9 +149,11 @@ local function restoreCopy(source: Instance, copy: Instance, authored: AuthoredR
 				clone and clone.ClassName == child.ClassName and clone.Name == child.Name,
 				"The selected effect changed during copying."
 			)
+
 			restoreCopy(child, clone, authored)
 		end
 	end
+
 	assert(index == #children, "The selected effect changed during copying.")
 end
 
@@ -138,8 +166,10 @@ function Target.exportClean(
 	if s and s.operation then
 		return nil, "Finish the current edit before making a copy."
 	end
+
 	local picked: { Instance } = {}
 	local selected: { [Instance]: boolean } = {}
+
 	local targets: { Instance } = if selection and #selection > 0
 		then selection
 		else if self.target then { self.target } else {}
@@ -158,9 +188,11 @@ function Target.exportClean(
 			table.insert(picked, instance)
 		end
 	end
+
 	if #picked == 0 then
 		return nil, "Select an emitter, attachment, part or model to copy."
 	end
+
 	local copies: { { copy: Instance, source: Instance, parent: Instance } } = {}
 	local history = History.new()
 	local token: string? = nil
@@ -173,6 +205,7 @@ function Target.exportClean(
 			while ancestor and not selected[ancestor] do
 				ancestor = ancestor.Parent
 			end
+
 			if not ancestor then
 				local copy = assert(instance:Clone(), "The effect is not Archivable.")
 				table.insert(copies, { copy = copy, source = instance, parent = parent })
@@ -181,25 +214,33 @@ function Target.exportClean(
 				copy.Name = instance.Name .. "_Export"
 			end
 		end
+
 		token = assert(history.begin("PFX: Copy for the game"), "Finish the current Studio edit first.")
+
 		for _, entry in copies do
 			assert(entry.source.Parent == entry.parent, "The effect moved during copying.")
 			entry.copy.Parent = entry.parent
 		end
 	end)
+
 	if not ok then
 		for _, entry in copies do
 			pcall(entry.copy.Destroy, entry.copy)
 		end
+
 		if token then
 			history.finish(token, false)
 		end
+
 		-- Keep the bound curve's status intact when reporting a copy error.
 		return nil, ErrorText.clean(err)
 	end
+
 	if token then
 		history.finish(token)
 	end
+
 	return if copies[1] then copies[1].copy else nil, nil
 end
+
 return Target

@@ -1,7 +1,9 @@
 --!strict
 local Gui = require(script.Parent.Gui)
+
 local Badge = {}
 Badge.width = 72
+
 function Badge.new(parent: Instance): Frame
 	local root = Gui.frame(parent, {
 		Name = "PreviewPlaying",
@@ -10,6 +12,7 @@ function Badge.new(parent: Instance): Frame
 		Visible = false,
 		Interactable = false,
 	})
+
 	local dot = Gui.frame(root, {
 		Name = "Dot",
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -19,6 +22,7 @@ function Badge.new(parent: Instance): Frame
 		Interactable = false,
 	})
 	Gui.corner(dot, 4)
+
 	Gui.label(root, {
 		Name = "Caption",
 		Text = "Playing",
@@ -29,6 +33,8 @@ function Badge.new(parent: Instance): Frame
 		TextColor3 = Gui.colors.accent,
 		Interactable = false,
 	})
+
 	return root
 end
+
 return Badge

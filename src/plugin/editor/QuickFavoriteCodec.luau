@@ -9,13 +9,17 @@ function Codec.valid(raw: any): boolean
 	then
 		return false
 	end
+
 	local n, count = #raw.items, 0
+
 	for key in raw.items do
 		count += 1
+
 		if type(key) ~= "number" or key < 1 or key > n or key % 1 ~= 0 then
 			return false
 		end
 	end
+
 	return count == n
 end
 
@@ -33,28 +37,35 @@ function Codec.target(id: string): any?
 	if curve then
 		return { kind = "Curve", presetId = curve }
 	end
+
 	local property, preset = id:match("^Curve%.Preset%.(Size):(.+)$")
 	if not property then
 		property, preset = id:match("^Curve%.Preset%.(Transparency):(.+)$")
 	end
+
 	if not property then
 		property, preset = id:match("^Curve%.Preset%.(Squash):(.+)$")
 	end
+
 	if property and preset then
 		return { kind = "Curve", property = property, presetId = preset }
 	end
+
 	local gradient = id:match("^Color%.Gradient:(.+)$")
 	if gradient then
 		return { kind = "Gradient", gradientId = gradient }
 	end
+
 	local effect = id:match("^New%.Preset:(.+)$")
 	if effect then
 		return { kind = "EffectPreset", presetId = effect }
 	end
+
 	local asset = id:match("^Texture%.Asset:(%d+)$")
 	if asset then
 		return { kind = "Texture", assetId = asset }
 	end
+
 	return nil
 end
 
@@ -65,6 +76,7 @@ end
 
 function Codec.value(value: any): boolean
 	local kind = type(value)
+
 	return value == nil
 		or kind == "string"
 		or kind == "boolean"
@@ -89,6 +101,7 @@ function Codec.retired(id: string): string?
 	then
 		return "This control is no longer supported in Favorites."
 	end
+
 	return nil
 end
 

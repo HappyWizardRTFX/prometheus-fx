@@ -14,17 +14,21 @@ function Grid.new(canvas: Frame, scope: Scope.Scope)
 		Visible = false,
 		ZIndex = 3,
 	})
+
 	local segments: { Frame } = {}
 	local highlight = Theme.highlight(root)
 	local themeConnection = Theme.observe(root, function()
 		highlight = Theme.highlight(root)
+
 		for _, line in segments do
 			line.BackgroundColor3 = highlight
 		end
 	end)
+
 	if themeConnection then
 		scope:track(themeConnection)
 	end
+
 	local function render(origin: Vector2, size: Vector2, viewport: Vector2, columns: number, rows: number)
 		root.Visible = true
 		local used = 0
@@ -33,12 +37,16 @@ function Grid.new(canvas: Frame, scope: Scope.Scope)
 			local across = if vertical then origin.X else origin.Y
 			local alongLength = if vertical then size.Y else size.X
 			local acrossLength = if vertical then size.X else size.Y
+
 			local from, to =
 				math.max(0, along), math.min(along + alongLength, if vertical then viewport.Y else viewport.X)
+
 			local acrossLimit = if vertical then viewport.X else viewport.Y
+
 			if from >= to then
 				return
 			end
+
 			local solid = divisions > 16
 			local function segment(at: number, start: number, length: number)
 				used += 1
@@ -52,11 +60,13 @@ function Grid.new(canvas: Frame, scope: Scope.Scope)
 					})
 					segments[used] = line
 				end
+
 				line.Position = if vertical then UDim2.fromOffset(at, start) else UDim2.fromOffset(start, at)
 				line.Size = if vertical then UDim2.fromOffset(1, length) else UDim2.fromOffset(length, 1)
 				line.BackgroundTransparency = if solid then 0.5 else 0.15
 				line.Visible = true
 			end
+
 			for i = 1, divisions - 1 do
 				local at = across + acrossLength * i / divisions
 				if at >= 0 and at < acrossLimit then
@@ -75,14 +85,18 @@ function Grid.new(canvas: Frame, scope: Scope.Scope)
 				end
 			end
 		end
+
 		axis(true, columns)
 		axis(false, rows)
+
 		for i = used + 1, #segments do
 			segments[i].Visible = false
 		end
 	end
+
 	return {
 		render = render,
+
 		hide = function()
 			root.Visible = false
 		end,

@@ -7,6 +7,7 @@ local Cards = require(script.Parent.SettingsCards)
 local Tooltip = require(script.Parent.Tooltip)
 local Text = game:GetService("TextService")
 local danger = require(script.Parent.DesignTokens).presets.dangerText
+
 local View = {}
 function View.new(row: GuiObject, scope: Scope.Scope, baseHeight: number, choose: (string) -> boolean)
 	local warning = Gui.label(row, {
@@ -19,10 +20,13 @@ function View.new(row: GuiObject, scope: Scope.Scope, baseHeight: number, choose
 		ZIndex = 94,
 	})
 	warning.TextSize = 10
+
 	local stroke = Gui.stroke(row, danger)
 	stroke.BorderStrokePosition = Enum.BorderStrokePosition.Inner
 	stroke.Enabled = false
+
 	local buttons: { [string]: TextButton } = {}
+
 	for _, item in { { "Swap", "Swap" }, { "TurnOff", "Turn the other off" }, { "Cancel", "Cancel" } } do
 		local id = item[1]
 		local button = Gui.button(row, item[2], {
@@ -33,14 +37,18 @@ function View.new(row: GuiObject, scope: Scope.Scope, baseHeight: number, choose
 			ZIndex = 95,
 		})
 		Cards.masterTextSize(button, 6.8)
+
 		button.Font = Enum.Font.GothamMedium
+
 		if id == "Swap" then
 			Gui.paint(button, "BackgroundColor3", Gui.tint("accent", Gui.colors.accent))
 			button.TextColor3 = Gui.colors.onAccent
 		end
+
 		Gui.corner(button, 4)
 		Gui.stroke(button, Gui.tint("border", Gui.colors.border))
 		buttons[id] = button
+
 		Tooltip.attach(
 			button,
 			if id == "Swap"
@@ -51,24 +59,31 @@ function View.new(row: GuiObject, scope: Scope.Scope, baseHeight: number, choose
 				else "Cancel — Keep both shortcuts as they were.",
 			scope
 		)
+
 		scope:track(button.Activated:Connect(function()
 			choose(id)
 		end))
 	end
+
 	local function clear()
 		warning.Visible, stroke.Enabled = false, false
+
 		for _, button in buttons do
 			button.Visible = false
 		end
+
 		row:SetAttribute("MouseExtraHeight", 0)
 	end
+
 	local function layout(nextBase: number?)
 		if nextBase then
 			baseHeight = nextBase
 		end
+
 		if not warning.Visible then
 			return
 		end
+
 		local width = math.max(1, PanelScale.logicalSize(row).X - 20)
 		local height = math.max(
 			18,
@@ -77,12 +92,15 @@ function View.new(row: GuiObject, scope: Scope.Scope, baseHeight: number, choose
 			)
 		)
 		warning.Position, warning.Size = UDim2.fromOffset(10, baseHeight + 3), UDim2.new(1, -20, 0, height)
+
 		local x, y = 10, baseHeight + height + 8
+
 		for _, id in { "Swap", "TurnOff", "Cancel" } do
 			local button = buttons[id]
 			if not button.Visible then
 				continue
 			end
+
 			local w = math.min(
 				width,
 				math.max(
@@ -92,14 +110,18 @@ function View.new(row: GuiObject, scope: Scope.Scope, baseHeight: number, choose
 					) + 20
 				)
 			)
+
 			if x > 10 and x + w > width + 10 then
 				x, y = 10, y + 28
 			end
+
 			button.Position, button.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, 22)
 			x += w + 6
 		end
+
 		row:SetAttribute("MouseExtraHeight", y + 28 - baseHeight)
 	end
+
 	return {
 		warning = warning,
 		swap = buttons.Swap,
@@ -107,6 +129,7 @@ function View.new(row: GuiObject, scope: Scope.Scope, baseHeight: number, choose
 		cancel = buttons.Cancel,
 		clear = clear,
 		layout = layout,
+
 		show = function(
 			message: string,
 			title: string?,
@@ -122,4 +145,5 @@ function View.new(row: GuiObject, scope: Scope.Scope, baseHeight: number, choose
 		end,
 	}
 end
+
 return View

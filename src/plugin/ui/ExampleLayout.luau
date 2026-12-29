@@ -1,7 +1,9 @@
 --!strict
 -- PFX-FINAL R406 removes outer arrows; P078 frame/reflow rules remain.
 local Layout = {}
+
 export type Item = { kind: string, id: string?, caption: string? }
+
 export type Slot = {
 	id: string,
 	x: number,
@@ -12,17 +14,20 @@ export type Slot = {
 	arrowX: number,
 	arrowY: number,
 }
+
 function Layout.calculate(items: { Item }, width: number, captionHeight: (string, number) -> number)
 	local available = math.max(1, width)
 	local scale = if available >= 200 then 1 else math.max(0.7, available / 200)
 	local slots: { Slot } = {}
 	local dividers: { number } = {}
 	local y, x, rowHeight, inRow = 0, 0, 0, 0
+
 	for _, item in items do
 		if item.kind == "row" then
 			if inRow > 0 then
 				y += rowHeight + 10
 			end
+
 			table.insert(dividers, y)
 			y += 9
 			x, rowHeight, inRow = 0, 0, 0
@@ -33,6 +38,7 @@ function Layout.calculate(items: { Item }, width: number, captionHeight: (string
 				x, rowHeight, inRow = 0, 0, 0
 				gap = 0
 			end
+
 			x += gap
 			local h = captionHeight(item.caption or "", scale)
 			table.insert(slots, {
@@ -45,11 +51,14 @@ function Layout.calculate(items: { Item }, width: number, captionHeight: (string
 				arrowX = 0,
 				arrowY = 0,
 			})
+
 			x += 200 * scale
 			rowHeight = math.max(rowHeight, (120 + 4 + h) * scale)
 			inRow += 1
 		end
 	end
+
 	return { slots = slots, dividers = dividers, width = available, height = y + rowHeight, scale = scale }
 end
+
 return Layout

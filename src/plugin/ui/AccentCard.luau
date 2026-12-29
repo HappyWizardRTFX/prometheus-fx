@@ -9,6 +9,7 @@ local CustomHue = require(script.Parent.CustomHue)
 local PanelScale = require(script.Parent.PanelScale)
 local StudioPalette = require(script.Parent.StudioPalette)
 local Tooltip = require(script.Parent.Tooltip)
+
 local Card = {}
 function Card.new(
 	root: Frame,
@@ -25,6 +26,7 @@ function Card.new(
 	local dots: { [string]: Frame } = {}
 	local strokes: { [string]: UIStroke } = {}
 	local currentMode = "Dark"
+
 	local divider = Gui.frame(root, {
 		Name = "StudioDivider",
 		Visible = false,
@@ -33,10 +35,12 @@ function Card.new(
 		BackgroundColor3 = Gui.tint("border", Gui.colors.border),
 		ZIndex = 93,
 	})
+
 	local choices: { string } = { "Studio" }
 	for _, id in Palette.choices do
 		table.insert(choices, id)
 	end
+
 	for i, id in choices do
 		local b = Gui.button(root, "", {
 			Name = "Accent" .. id,
@@ -47,6 +51,7 @@ function Card.new(
 			ZIndex = 93,
 			Visible = id ~= "Studio",
 		})
+
 		Tooltip.attach(
 			b,
 			if id == "Studio"
@@ -55,7 +60,9 @@ function Card.new(
 				else id .. " highlight — Use " .. string.lower(id) .. " for active buttons and selections.",
 			scope
 		)
+
 		buttons[id], strokes[id] = b, Gui.stroke(b, Gui.tint("border", Gui.colors.border))
+
 		local dot = Gui.frame(b, {
 			Name = "Dot",
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -65,8 +72,10 @@ function Card.new(
 			Interactable = false,
 		})
 		Gui.corner(dot, 7)
+
 		dot:SetAttribute("PFXFixedPalette", true)
 		dots[id] = dot
+
 		scope:track(b.Activated:Connect(function()
 			if id ~= "Studio" or currentMode == "Studio" then
 				choose(id)
@@ -80,48 +89,61 @@ function Card.new(
 		return not scope.destroyed
 			and (last == nil or Palette.key("Custom", readCustom()) == Palette.key("Custom", last))
 	end
+
 	local function begin(): boolean
 		if scope.destroyed or read() ~= "Custom" then
 			return false
 		end
+
 		before, last = Palette.custom(readCustom()), Palette.custom(readCustom())
 		return true
 	end
+
 	local function finish(cancel: boolean)
 		if cancel and before and last and owned() then
 			previewCustom(before)
 		end
+
 		before, last = nil, nil
 	end
+
 	local function setHue(hue: number): boolean
 		if not owned() or read() ~= "Custom" or hue ~= hue or math.abs(hue) == math.huge then
 			return false
 		end
+
 		local value = Palette.custom(readCustom())
 		value.hue = math.clamp(hue, 0, 360)
 		local ok = previewCustom(value)
 		if ok and last then
 			last = Palette.custom(readCustom())
 		end
+
 		return ok
 	end
+
 	local function settleInput()
 		if input then
 			if input.wheel then
 				input.wheel.finish(false)
 			end
+
 			input:finish(false)
 		end
 	end
+
 	local function chooseStrength(value: string): boolean
 		if scope.destroyed or read() ~= "Custom" or (value ~= "Soft" and value ~= "Medium") then
 			return false
 		end
+
 		settleInput()
 		local setting = Palette.custom(readCustom())
 		setting.strength = value
+
 		return commitCustom(setting)
 	end
+
 	local hue = CustomHue.new(root, scope, input, {
 		read = readCustom,
 		begin = begin,
@@ -131,9 +153,11 @@ function Card.new(
 		before = settleInput,
 		chooseStrength = chooseStrength,
 	})
+
 	local help = Cards.label(root, "Outlines, icons and main buttons.", 64, 24)
 	help.TextSize, help.TextColor3, help.TextWrapped = 10, Gui.colors.dim, true
 	Gui.textMinimum(help, 3)
+
 	return {
 		root = root,
 		divider = divider,
@@ -148,34 +172,42 @@ function Card.new(
 		press = hue.press,
 		setHue = setHue,
 		chooseStrength = chooseStrength,
+
 		choose = function(id: string): boolean
 			if not buttons[id] or scope.destroyed or (id == "Studio" and currentMode ~= "Studio") then
 				return false
 			end
+
 			settleInput()
 			return choose(id)
 		end,
+
 		render = function(mode: string): number
 			currentMode = mode
 			local studio = mode == "Studio"
 			divider.Visible = studio
+
 			local columns = if studio
 				then math.min(7, math.max(2, math.floor((PanelScale.logicalSize(root).X - 32) / 32)))
 				else 6
+
 			local shown = if studio then 7 else 6
 			local extra = (math.ceil(shown / columns) - 1) * 32
 			local native = if studio then StudioPalette.selection() else nil
 			local chosen = if read() == "Studio" and not studio then "Mint" else read()
+
 			for i, id in choices do
 				local button = buttons[id]
 				button.Visible, button.Active = id ~= "Studio" or studio, id ~= "Studio" or studio
 				local index = i - (if studio then 1 else 2)
+
 				if button.Visible then
 					button.Position = UDim2.fromOffset(
 						10 + (index % columns) * 32 + (if studio and index % columns > 0 then 16 else 0),
 						30 + math.floor(index / columns) * 32
 					)
 				end
+
 				local selected = chosen == id or (chosen == "Silver" and id == "Custom")
 				Gui.paint(
 					strokes[id],
@@ -184,6 +216,7 @@ function Card.new(
 						then Gui.tint("accent", Gui.colors.accent)
 						else Gui.tint("border", Gui.colors.border)
 				)
+
 				strokes[id].Thickness = if selected then 2 else 1
 				dots[id].BackgroundColor3 = if id == "Studio" and native
 					then native.PFXSelectionStroke
@@ -193,14 +226,17 @@ function Card.new(
 						readCustom()
 					)
 			end
+
 			local active = read() == "Custom"
 			hue.render(mode == "Light", active)
 			hue.root.Position = UDim2.fromOffset(10, 66 + extra)
 			help.Position = UDim2.fromOffset(10, (if active then 128 else 64) + extra)
+
 			local height = (if active then 158 else 94) + extra
 			root.Size = UDim2.new(1, -6, 0, height)
 			return height
 		end,
 	}
 end
+
 return Card

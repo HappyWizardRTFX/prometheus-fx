@@ -3,9 +3,11 @@ local ActionHistory = require(script.Parent.ActionHistory)
 local ChangeHistoryService = game:GetService("ChangeHistoryService")
 local HttpService = game:GetService("HttpService")
 local Session = require(script.Parent.Parent.editor.EditorSession)
+
 local History = {}
 function History.new(): Session.History
 	local recordingNames: { [string]: string } = {}
+
 	return {
 		begin = function(label)
 			local name = (label or "PrometheusFX.Edit") .. "." .. HttpService:GenerateGUID(false)
@@ -13,8 +15,10 @@ function History.new(): Session.History
 			if token then
 				recordingNames[token] = name
 			end
+
 			return token
 		end,
+
 		finish = function(token, commit)
 			local operation = if commit == false
 				then Enum.FinishRecordingOperation.Cancel
@@ -24,4 +28,5 @@ function History.new(): Session.History
 		end,
 	}
 end
+
 return History

@@ -2,6 +2,7 @@
 -- Verbatim approved Claude QF section 4, authoring space 24x24.
 export type Primitive =
 	{ kind: string, pts: { { number } }?, args: { number }?, closed: boolean?, w: number? }
+
 local Geometry: { [string]: { Primitive } } = {
 	Auto = {
 		{
@@ -781,4 +782,5 @@ local Geometry: { [string]: { Primitive } } = {
 		},
 	},
 }
+
 return Geometry

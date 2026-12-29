@@ -9,6 +9,7 @@ local Shape = require(script.Parent.Parent.editor.ShapeSelection)
 local Tokens = require(script.Parent.DesignTokens)
 local Tooltip = require(script.Parent.Tooltip)
 local Placement = require(script.Parent.PopoverPlacement)
+
 local Menu = {}
 local keyShapeHints: { [string]: string } = {
 	Auto = "Smooth — Curve bends smoothly through the point.",
@@ -17,7 +18,9 @@ local keyShapeHints: { [string]: string } = {
 	Break = "Broken — Left and right sides can bend at different angles.",
 	Weighted = "Tangents — Show handles so you can pull the curve angle and length.",
 }
+
 Menu.names = { "Auto", "Linear", "Constant", "Break", "Weighted" }
+
 function Menu.new(root: Frame, scope: Scope.Scope, choose: (string) -> (), bindings: { [string]: string }?)
 	local frame = Gui.scroller(root, {
 		Name = "KeyModeMenu",
@@ -33,6 +36,7 @@ function Menu.new(root: Frame, scope: Scope.Scope, choose: (string) -> (), bindi
 	})
 	Gui.corner(frame, 6)
 	Gui.stroke(frame, Gui.tint("border", Gui.colors.border))
+
 	Gui.frame(frame, {
 		Name = "ShapeDivider",
 		Position = UDim2.fromOffset(9, 127),
@@ -41,6 +45,7 @@ function Menu.new(root: Frame, scope: Scope.Scope, choose: (string) -> (), bindi
 		Interactable = false,
 		ZIndex = 61,
 	})
+
 	local buttons: { TextButton } = {}
 	local checks: { TextLabel } = {}
 	local hints: { TextLabel } = {}
@@ -52,43 +57,54 @@ function Menu.new(root: Frame, scope: Scope.Scope, choose: (string) -> (), bindi
 			then "\u{2713}"
 			elseif selected == "Mixed" then (if name == "Weighted" then "\u{2013}" else "-")
 			else ""
+
 		checks[i].TextColor3 = if ghost then Gui.colors.dim else Gui.colors.blue
 	end
+
 	local function hover(name: string?)
 		hovered = name
+
 		for i, row in Menu.names do
 			paint(i, row)
 		end
 	end
+
 	local opening = 0
 	local heldConnection: RBXScriptConnection? = nil
 	local openedAt = Vector2.zero
+
 	local function close()
 		frame.Visible = false
 		hover(nil)
+
 		if heldConnection then
 			heldConnection:Disconnect()
 			heldConnection = nil
 		end
 	end
+
 	local function place()
 		if PanelScale.logicalSize(root).X < 56 or PanelScale.logicalSize(root).Y < 32 then
 			close()
 			return
 		end
+
 		local rect = Placement.calculate(
 			PanelScale.logicalSize(root),
 			{ x = openedAt.X, y = openedAt.Y - 4, width = 0, height = 0 },
 			Vector2.new(196, 166)
 		)
+
 		frame.Position, frame.Size =
 			UDim2.fromOffset(rect.x, rect.y), UDim2.fromOffset(rect.width, rect.height)
+
 		for i, button in buttons do
 			button.Size = UDim2.new(1, -10, 0, 28)
 			hints[i].Visible = rect.width >= 180
 			checks[i].Position = UDim2.new(1, -21, 0, 4)
 		end
 	end
+
 	local function apply(name: string)
 		for i, n in Menu.names do
 			if name == n and buttons[i].Active then
@@ -98,6 +114,7 @@ function Menu.new(root: Frame, scope: Scope.Scope, choose: (string) -> (), bindi
 			end
 		end
 	end
+
 	for i, name in Menu.names do
 		local button = Gui.button(frame, "", {
 			Name = name,
@@ -107,6 +124,7 @@ function Menu.new(root: Frame, scope: Scope.Scope, choose: (string) -> (), bindi
 		})
 		local icon = Icons.mount(button, name, Gui.colors.muted, 18)
 		icon.Position = UDim2.fromOffset(15, 14)
+
 		Gui.label(button, {
 			Text = if name == "Weighted"
 				then "Tangents"
@@ -120,6 +138,7 @@ function Menu.new(root: Frame, scope: Scope.Scope, choose: (string) -> (), bindi
 			TextSize = 11,
 			ZIndex = 62,
 		})
+
 		local hint = Gui.label(button, {
 			Text = "",
 			Position = UDim2.fromOffset(98, 0),
@@ -128,6 +147,7 @@ function Menu.new(root: Frame, scope: Scope.Scope, choose: (string) -> (), bindi
 			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = 62,
 		})
+
 		local check = Gui.label(button, {
 			Text = "",
 			Position = UDim2.fromOffset(165, 4),
@@ -135,24 +155,30 @@ function Menu.new(root: Frame, scope: Scope.Scope, choose: (string) -> (), bindi
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 62,
 		})
+
 		table.insert(buttons, button)
 		table.insert(checks, check)
 		table.insert(hints, hint)
 		Tooltip.attach(button, keyShapeHints[name] or name, scope)
+
 		scope:track(button.MouseEnter:Connect(function()
 			hover(name)
 		end))
+
 		scope:track(button.MouseLeave:Connect(function()
 			if hovered == name then
 				hover(nil)
 			end
 		end))
+
 		scope:track(button.Activated:Connect(function()
 			apply(name)
 		end))
 	end
+
 	local function update(s: Session.Session?)
 		local state = Shape.read(s)
+
 		for i, name in Menu.names do
 			local selected = Shape.selection(state, name)
 			buttons[i].Active = Shape.enabled(state, name)
@@ -161,6 +187,7 @@ function Menu.new(root: Frame, scope: Scope.Scope, choose: (string) -> (), bindi
 			hints[i].Text = Names.display(if bindings then bindings[name] or "" else "")
 		end
 	end
+
 	local function open(position: Vector2, s: Session.Session?, event: InputObject?)
 		close()
 		update(s)
@@ -168,6 +195,7 @@ function Menu.new(root: Frame, scope: Scope.Scope, choose: (string) -> (), bindi
 		frame.Visible = true
 		place()
 		opening = os.clock()
+
 		if event then
 			heldConnection = event:GetPropertyChangedSignal("UserInputState"):Connect(function()
 				if event.UserInputState == Enum.UserInputState.Cancel then
@@ -182,13 +210,16 @@ function Menu.new(root: Frame, scope: Scope.Scope, choose: (string) -> (), bindi
 			end)
 		end
 	end
+
 	scope:track(root.Destroying:Connect(close))
 	scope:track(root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		if frame.Visible then
 			place()
 		end
 	end))
+
 	scope:addCleanup(close)
+
 	return {
 		frame = frame,
 		buttons = buttons,
@@ -197,9 +228,11 @@ function Menu.new(root: Frame, scope: Scope.Scope, choose: (string) -> (), bindi
 		hover = hover,
 		apply = apply,
 		close = close,
+
 		justOpened = function()
 			return os.clock() - opening < 0.05
 		end,
 	}
 end
+
 return Menu

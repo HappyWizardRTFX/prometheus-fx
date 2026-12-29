@@ -1,5 +1,6 @@
 --!strict
 local Fit = { pitch = 26, inset = 10 }
+
 export type Row = {
 	wrapped: boolean,
 	visible: number,
@@ -8,6 +9,7 @@ export type Row = {
 	count: number,
 	inset: number?,
 }
+
 local buffer = 4
 
 function Fit.calculate(
@@ -25,13 +27,16 @@ function Fit.calculate(
 		and (beside < required or (previous ~= nil and previous.wrapped and beside < required + buffer))
 	local available = if wrapped then whole else beside
 	local slots = math.floor(available / Fit.pitch)
+
 	if previous and previous.wrapped == wrapped and previous.count == count then
 		local occupied = previous.visible + (if previous.hidden > 0 then 1 else 0)
 		if slots > occupied and available < slots * Fit.pitch + buffer then
 			slots = math.max(math.min(2, count), slots - 1)
 		end
 	end
+
 	local visible = if slots >= count then count else math.clamp(slots - 1, 0, count)
+
 	return {
 		wrapped = wrapped,
 		visible = visible,

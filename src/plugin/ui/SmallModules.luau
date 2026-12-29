@@ -21,6 +21,7 @@ local rowHints: { [string]: string } = {
 	Paths = "Paths — Show guide lines where particles fly.",
 	New = "New — Create a ready-made particle effect.",
 }
+
 local glyphs = {
 	Curves = "Curves",
 	Emitter = "Emitter",
@@ -45,6 +46,7 @@ function Modules.new(
 		ZIndex = 0,
 		Visible = false,
 	})
+
 	Gui.frame(top, {
 		Name = "Divider",
 		AnchorPoint = Vector2.new(0, 1),
@@ -54,6 +56,7 @@ function Modules.new(
 		Interactable = false,
 		ZIndex = 5,
 	})
+
 	local button = Gui.button(top, "", {
 		Name = "SmallModules",
 		Position = UDim2.fromOffset(3, 3),
@@ -61,24 +64,30 @@ function Modules.new(
 		ZIndex = 5,
 	})
 	Gui.corner(button, 6)
+
 	Tooltip.attach(
 		button,
 		"Switch view — Open Curves, Emitter, Texture, Solo, Select, Paths or New.",
 		scope
 	)
+
 	local registry = Registry.of(button)
 	if registry then
 		registry:exclude(button, "Modules", "Helper")
 	end
+
 	local currentIcons: { [string]: Frame } = {}
+
 	for _, name in Rail.primary do
 		local icon = Icons.mount(button, glyphs[name], Gui.colors.text, 16)
 		icon.AnchorPoint, icon.Position = Vector2.zero, UDim2.fromOffset(4, 5)
 		currentIcons[name] = icon
 	end
+
 	local chevron = Icons.mount(button, "ChevronDown", Gui.colors.muted, 16)
 	Icons.scale(chevron, 0.5)
 	chevron.AnchorPoint, chevron.Position = Vector2.zero, UDim2.fromOffset(24, 9)
+
 	local shield = Gui.frame(overlay, {
 		Name = "SmallModulesShield",
 		Size = UDim2.fromScale(1, 1),
@@ -87,6 +96,7 @@ function Modules.new(
 		Visible = false,
 		ZIndex = 57,
 	})
+
 	local menu = Gui.scroller(overlay, {
 		Name = "SmallModulesMenu",
 		Position = UDim2.fromOffset(3, 31),
@@ -100,17 +110,22 @@ function Modules.new(
 		Active = true,
 		ZIndex = 58,
 	})
+
 	Gui.corner(menu, 6)
 	Gui.stroke(menu, Gui.tint("border", Gui.colors.border))
 	input:addModal(shield, menu, scope)
+
 	local function close(): boolean
 		if not menu.Visible then
 			return false
 		end
+
 		menu.Visible, shield.Visible = false, false
 		return true
 	end
+
 	local rows: { [string]: { view: TextButton, stroke: UIStroke, icon: Frame } } = {}
+
 	for _, name in Rail.defaultOrder do
 		local row = Gui.button(menu, "", { Name = name, Size = UDim2.fromOffset(102, 18), ZIndex = 59 })
 		Gui.corner(row, 3)
@@ -119,6 +134,7 @@ function Modules.new(
 		if icon.Size.X.Offset ~= 12 then
 			Icons.scale(icon, 0.75)
 		end
+
 		icon.Position = UDim2.fromOffset(11, 9)
 		Gui.label(row, {
 			Text = name,
@@ -127,19 +143,23 @@ function Modules.new(
 			Size = UDim2.new(1, -24, 1, 0),
 			ZIndex = 60,
 		})
+
 		rows[name] = {
 			view = row,
 			stroke = Gui.stroke(row, Gui.tint("selectedStroke", Gui.colors.accent)),
 			icon = icon,
 		}
+
 		Tooltip.attach(row, rowHints[name] or name, scope)
 		scope:track(row.Activated:Connect(function(event)
 			if not menu.Visible or (event and input:pressConsumed(event)) then
 				return
 			end
+
 			close()
 			invoke(name, nil)
 		end))
+
 		scope:track(row.InputBegan:Connect(function(event)
 			if menu.Visible and Input.isButton(event, "Right") and not input:isBlocked(event, row) then
 				close()
@@ -147,6 +167,7 @@ function Modules.new(
 			end
 		end))
 	end
+
 	local function layout(
 		active: boolean,
 		module: string,
@@ -155,14 +176,18 @@ function Modules.new(
 		pathsOn: boolean?
 	)
 		top.Visible = active
+
 		if not active then
 			close()
 			return
 		end
+
 		for name, icon in currentIcons do
 			icon.Visible = name == module
 		end
+
 		local n = 0
+
 		for _, name in order.order do
 			local row = rows[name]
 			row.view.Visible = not table.find(order.hidden, name)
@@ -179,27 +204,33 @@ function Modules.new(
 						elseif toggled then Gui.tint("selection", DesignTokens.colors.selFill)
 						else Gui.tint("buttonFill", Gui.colors.button)
 				)
+
 				row.view.BackgroundTransparency = if selected then 0.8 elseif toggled then 0 else 1
 				row.stroke.Enabled = selected
 				Icons.color(row.icon, if selected or toggled then Gui.colors.accent else Gui.colors.muted)
 			end
 		end
+
 		local content, available = n * 18 + 6, math.max(0, Scale.logicalSize(host).Y - 35)
 		menu.Size, menu.CanvasSize =
 			UDim2.fromOffset(112, math.min(content, available)), UDim2.fromOffset(0, content)
 		menu.ScrollingEnabled = content > available
 	end
+
 	local function toggle(): boolean
 		if close() then
 			return true
 		end
+
 		if not top.Visible or input:modalBlocked(button) then
 			return false
 		end
+
 		menu.Visible, shield.Visible = true, true
 		Scale.setCanvasPosition(menu, Vector2.zero)
 		return true
 	end
+
 	scope:track(button.Activated:Connect(toggle))
 	scope:track(shield.InputBegan:Connect(function(event)
 		if menu.Visible and Input.isPress(event.UserInputType) and not input:inside(menu) then
@@ -207,6 +238,7 @@ function Modules.new(
 			close()
 		end
 	end))
+
 	return {
 		root = top,
 		button = button,

@@ -3,8 +3,11 @@ local ValueRange = require(script.Parent.Parent.Shared.ValueRange)
 local Types = require(script.Parent.Parent.Shared.Types)
 local Curve = require(script.Parent.Parent.Shared.curves.ScalarCurve)
 local Sources = require(script.Parent.Parent.Shared.curves.ValueSource)
+
 local Constraint = {}
+
 export type Witness = { left: number, right: number, t: number, bound: string }
+
 export type Certificate = {
 	status: string,
 	work: number,
@@ -12,6 +15,7 @@ export type Certificate = {
 	witness: Witness?,
 	intervals: { { number } }?,
 }
+
 export type Result = {
 	limited: boolean,
 	fraction: number,
@@ -20,42 +24,51 @@ export type Result = {
 	message: string?,
 	unchangedRequest: boolean?,
 }
+
 type Interval = { number }
 
 local function intervals(source: Types.ValueSource, definition: Types.PropertyDefinition): { Interval }
 	local cuts = { definition.domain.min, definition.domain.max }
+
 	for _, curve in source.channels do
 		for _, key in curve.keys do
 			table.insert(cuts, key.t)
 		end
 	end
+
 	table.sort(cuts)
 	local result: { Interval } = {}
+
 	for i = 1, #cuts - 1 do
 		if cuts[i] < cuts[i + 1] then
 			table.insert(result, { cuts[i], cuts[i + 1] })
 		end
 	end
+
 	return result
 end
 
 local function polynomialBounds(p: { number }, left: number, right: number): (number, number, number, number)
 	local low, high, atLow, atHigh = math.huge, -math.huge, left, right
 	local candidates = { 0, 0.5 }
+
 	for _, u in Curve.roots(3 * p[4], 2 * p[3], p[2]) do
 		if u > 0 and u < 0.5 then
 			table.insert(candidates, u)
 		end
 	end
+
 	for _, u in candidates do
 		local value = Curve.polynomial(p, u)
 		if value < low then
 			low, atLow = value, left + (right - left) * u
 		end
+
 		if value > high then
 			high, atHigh = value, left + (right - left) * u
 		end
 	end
+
 	return low, high, atLow, atHigh
 end
 
@@ -71,25 +84,31 @@ local function oriented(
 	if not curve or #curve.keys == 1 then
 		return { if curve then curve.keys[1].value else constant, 0, 0, 0 }
 	end
+
 	local keys = curve.keys
 	if b <= keys[1].t or a >= keys[#keys].t then
 		return { Curve.evaluate(curve, (a + b) / 2), 0, 0, 0 }
 	end
+
 	local i = Curve.segment(curve, (a + b) / 2)
 	local l, r = keys[i], keys[i + 1]
 	if l.interpolation == "Constant" then
 		return { l.value, 0, 0, 0 }
 	end
+
 	local first, last = if reverse then r.value else l.value, if reverse then l.value else r.value
 	local h = r.t - l.t
 	local start = if reverse then (r.t - b) / h else (a - l.t) / h
 	local length = (b - a) / h
+
 	if l.interpolation == "Linear" then
 		return { first + (last - first) * start, (last - first) * length, 0, 0 }
 	end
+
 	local m0 = (if reverse then -Curve.slope(curve, i + 1, false) else Curve.slope(curve, i, true)) * h
 	local m1 = (if reverse then -Curve.slope(curve, i, true) else Curve.slope(curve, i + 1, false)) * h
 	local p = { first, m0, 3 * (last - first) - 2 * m0 - m1, 2 * (first - last) + m0 + m1 }
+
 	return {
 		Curve.polynomial(p, start),
 		length * (p[2] + 2 * p[3] * start + 3 * p[4] * start * start),
@@ -117,10 +136,12 @@ function Constraint.certify(
 	local function invalid(a: number, b: number, t: number, bound: string): Certificate
 		return { status = "Invalid", work = work, witness = { left = a, right = b, t = t, bound = bound } }
 	end
+
 	while #stack > 0 do
 		if checkpoint then
 			checkpoint()
 		end
+
 		work += 1
 		if work > 16384 then
 			return {
@@ -129,14 +150,17 @@ function Constraint.certify(
 				message = "Envelope bounds could not be verified within the work budget.",
 			}
 		end
+
 		local interval = table.remove(stack) :: Interval
 		local a, b = interval[1], interval[2]
 		local weighted = false
+
 		for _, curve in { center, envelope } do
 			if curve and #curve.keys > 1 then
 				weighted = weighted or Curve.weighted(curve, Curve.segment(curve, (a + b) / 2))
 			end
 		end
+
 		for _, t in { a, (a + b) / 2, b } do
 			local value = if center then Curve.evaluate(center, t) else source.constant or 0
 			local amount = if envelope then Curve.evaluate(envelope, t) else 0
@@ -147,43 +171,56 @@ function Constraint.certify(
 					message = "Envelope verification exceeded the numeric range.",
 				}
 			end
+
 			if amount < 0 then
 				return invalid(a, b, t, "Envelope")
 			end
+
 			if value - amount < (ValueRange.minimum(definition) or -math.huge) then
 				return invalid(a, b, t, "Minimum")
 			end
+
 			if value + amount > (ValueRange.maximum(definition) or math.huge) then
 				return invalid(a, b, t, "Maximum")
 			end
 		end
+
 		local low, high, atLow, atHigh, envLow, exact
+
 		if not weighted then
 			low, high, envLow, atLow, atHigh = math.huge, -math.huge, math.huge, a, a
+
 			for _, reverse in { false, true } do
 				local v = oriented(center, source.constant or 0, a, b, reverse)
 				local e = oriented(envelope, 0, a, b, reverse)
 				local minus, plus = {}, {}
+
 				for j = 1, 4 do
 					minus[j], plus[j] = v[j] - e[j], v[j] + e[j]
 				end
+
 				local start, finish = if reverse then b else a, if reverse then a else b
 				local lowerValue, _lowerHigh, lowerAt = polynomialBounds(minus, start, finish)
 				local _upperLow, upper, _upperAt, atUpper = polynomialBounds(plus, start, finish)
+
 				if lowerValue < low then
 					low, atLow = lowerValue, lowerAt
 				end
+
 				if upper > high then
 					high, atHigh = upper, atUpper
 				end
+
 				envLow = math.min(envLow, polynomialBounds(e, start, finish))
 			end
+
 			exact = true
 		else
 			low, high, exact = Curve.bandRange(center, envelope, source.constant or 0, a, b)
 			envLow = if envelope then Curve.errorRange(envelope, a, b, 0, 0) else 0
 			atLow, atHigh = (a + b) / 2, (a + b) / 2
 		end
+
 		if not Curve.finite(low) or not Curve.finite(high) or not Curve.finite(envLow) then
 			return {
 				status = "Unproven",
@@ -191,14 +228,17 @@ function Constraint.certify(
 				message = "Envelope verification exceeded the numeric range.",
 			}
 		end
+
 		if envLow < 0 then
 			return invalid(a, b, (a + b) / 2, "Envelope")
 		end
+
 		local below = low < (ValueRange.minimum(definition) or -math.huge)
 		local above = high > (ValueRange.maximum(definition) or math.huge)
 		if (below or above) and exact then
 			return invalid(a, b, if below then atLow else atHigh, if below then "Minimum" else "Maximum")
 		end
+
 		if below or above then
 			if b - a < 1e-13 then
 				return {
@@ -207,11 +247,13 @@ function Constraint.certify(
 					message = "Envelope bounds could not be certified near a time boundary.",
 				}
 			end
+
 			local mid = (a + b) / 2
 			table.insert(stack, { a, mid })
 			table.insert(stack, { mid, b })
 		end
 	end
+
 	return { status = "Valid", work = work, intervals = fullIntervals }
 end
 
@@ -229,26 +271,31 @@ local function contacts(
 ): { Witness }
 	local best: { [string]: { gap: number, witness: Witness } } = {}
 	local v, e = accepted.channels.value, accepted.channels.envelope
+
 	local function values(source: Types.ValueSource, t: number): (number, number)
 		return if source.channels.value
 			then Curve.evaluate(source.channels.value, t)
 			else source.constant or 0,
 			if source.channels.envelope then Curve.evaluate(source.channels.envelope, t) else 0
 	end
+
 	local function inspect(a: number, b: number, t: number)
 		local value, amount = values(accepted, t)
 		local wanted, wantedAmount = values(requested, t)
+
 		for _, bound in { "Minimum", "Maximum", "Envelope" } do
 			local gap = if bound == "Minimum"
 				then value - amount - (ValueRange.minimum(definition) or -math.huge)
 				else if bound == "Maximum"
 					then (ValueRange.maximum(definition) or math.huge) - value - amount
 					else amount
+
 			local pushed = if bound == "Minimum"
 				then wanted - wantedAmount - (ValueRange.minimum(definition) or -math.huge)
 				else if bound == "Maximum"
 					then (ValueRange.maximum(definition) or math.huge) - wanted - wantedAmount
 					else wantedAmount
+
 			local tolerance =
 				math.max((precision or 1e-6) * 4, 1e-10 * math.max(1, math.abs(value), math.abs(amount)))
 			if
@@ -261,23 +308,28 @@ local function contacts(
 			end
 		end
 	end
+
 	local spans: { Interval } = ranges or intervals(accepted, definition)
 	for _, interval in spans do
 		if checkpoint then
 			checkpoint()
 		end
+
 		local a, b = interval[1], interval[2]
 		inspect(a, b, a)
 		inspect(a, b, (a + b) / 2)
 		inspect(a, b, b)
+
 		local weighted = (v and #v.keys > 1 and Curve.weighted(v, Curve.segment(v, (a + b) / 2)))
 			or (e and #e.keys > 1 and Curve.weighted(e, Curve.segment(e, (a + b) / 2)))
 		if not weighted then
 			for _, reverse in { false, true } do
 				local p, q = oriented(v, accepted.constant or 0, a, b, reverse), oriented(e, 0, a, b, reverse)
+
 				for _, sign in { -1, 1 } do
 					local band =
 						{ p[1] + sign * q[1], p[2] + sign * q[2], p[3] + sign * q[3], p[4] + sign * q[4] }
+
 					local _, _, atLow, atHigh =
 						polynomialBounds(band, if reverse then b else a, if reverse then a else b)
 					inspect(a, b, atLow)
@@ -298,23 +350,30 @@ local function contacts(
 			end
 		end
 	end
+
 	if fallback then
 		inspect(fallback.left, fallback.right, fallback.t)
 	end
+
 	if second then
 		inspect(second.left, second.right, second.t)
 	end
+
 	local result: { Witness } = {}
+
 	for _, bound in { "Minimum", "Maximum", "Envelope" } do
 		if best[bound] and #result < 2 then
 			table.insert(result, best[bound].witness)
 		end
 	end
+
 	if #result == 0 and fallback then
 		table.insert(result, fallback)
 	end
+
 	return result
 end
+
 local function affected(
 	base: Types.Document,
 	requested: Types.Document,
@@ -323,20 +382,25 @@ local function affected(
 ): { Interval }?
 	local oldValue, value = base.source.channels.value, requested.source.channels.value
 	local oldEnvelope, envelope = base.source.channels.envelope, requested.source.channels.envelope
+
 	-- solve already proved the centre unchanged, or rebuilt base with this
 	-- exact centre before clamping Envelope. Its private interval scan reuses that proof.
 	if not oldValue or not value or not envelope then
 		return nil
 	end
+
 	if oldEnvelope and #oldEnvelope.keys ~= #envelope.keys then
 		return nil
 	end
+
 	local spans = {}
+
 	for i, key in envelope.keys do
 		local old = if oldEnvelope then oldEnvelope.keys[i] else nil
 		if old and (old.id ~= key.id or old.t ~= key.t) then
 			return nil
 		end
+
 		if
 			not old
 			or key.value ~= old.value
@@ -358,7 +422,9 @@ local function affected(
 			})
 		end
 	end
+
 	local result: { Interval } = {}
+
 	-- Equal centre and matching Envelope times above prove the same interval grid.
 	for _, interval in knownIntervals or intervals(requested.source, definition) do
 		for _, span in spans do
@@ -368,6 +434,7 @@ local function affected(
 			end
 		end
 	end
+
 	return result
 end
 
@@ -389,12 +456,58 @@ function Constraint.repairEnvelope(envelope: Types.ScalarCurve, first: number?, 
 			right.tangent, right.inSlope, right.outSlope = "Broken", math.min(0, rightIn), rightOut
 		end
 	end
+
 	for _, key in keys do
 		if key.value < 0 then
 			return false
 		end
 	end
+
 	return true
+end
+
+local function sameTimes(center: Types.ScalarCurve, envelope: Types.ScalarCurve): boolean
+	if #center.keys ~= #envelope.keys then
+		return false
+	end
+
+	for i, key in center.keys do
+		if key.id ~= envelope.keys[i].id or key.t ~= envelope.keys[i].t then
+			return false
+		end
+	end
+
+	return true
+end
+
+-- Tells whether anything other than the Envelope values and slopes was edited.
+local function shapeChanged(
+	base: Types.ValueSource,
+	center: Types.ScalarCurve,
+	envelope: Types.ScalarCurve
+): boolean
+	local shaped = not Sources.same(
+		{ kind = "Curve", channels = { value = base.channels.value } },
+		{ kind = "Curve", channels = { value = center } }
+	)
+
+	local oldBand = base.channels.envelope
+	if oldBand then
+		for i, key in envelope.keys do
+			local old = oldBand.keys[i]
+			shaped = shaped
+				or not old
+				or key.id ~= old.id
+				or key.t ~= old.t
+				or key.interpolation ~= old.interpolation
+				or key.tangent ~= old.tangent
+				or key.weighted ~= old.weighted
+				or key.inWeight ~= old.inWeight
+				or key.outWeight ~= old.outWeight
+		end
+	end
+
+	return shaped or (oldBand ~= nil and #oldBand.keys ~= #envelope.keys)
 end
 
 function Constraint.solve(
@@ -411,57 +524,39 @@ function Constraint.solve(
 		return nil,
 			{ limited = false, fraction = 0, message = "Envelope verification requires scalar channels." }
 	end
-	if #center.keys ~= #envelope.keys then
+
+	if not sameTimes(center, envelope) then
 		return nil, { limited = false, fraction = 0, message = "Scalar channels use different key grids." }
 	end
-	for i, key in center.keys do
-		if key.id ~= envelope.keys[i].id or key.t ~= envelope.keys[i].t then
-			return nil,
-				{ limited = false, fraction = 0, message = "Scalar channels use different key grids." }
-		end
-	end
-	local shaped = not Sources.same(
-		{ kind = "Curve", channels = { value = base.source.channels.value } },
-		{ kind = "Curve", channels = { value = center } }
-	)
-	local oldBand = base.source.channels.envelope
-	if oldBand then
-		for i, key in envelope.keys do
-			local old = oldBand.keys[i]
-			shaped = shaped
-				or not old
-				or key.id ~= old.id
-				or key.t ~= old.t
-				or key.interpolation ~= old.interpolation
-				or key.tangent ~= old.tangent
-				or key.weighted ~= old.weighted
-				or key.inWeight ~= old.inWeight
-				or key.outWeight ~= old.outWeight
-		end
-	end
-	shaped = shaped or (oldBand ~= nil and #oldBand.keys ~= #envelope.keys)
+
+	local shaped = shapeChanged(base.source, center, envelope)
 	local oldEnvelope = base.source.channels.envelope
 	local oldKeys: { [string]: Types.Key } = {}
+
 	if oldEnvelope then
 		for _, key in oldEnvelope.keys do
 			oldKeys[key.id] = key
 		end
 	end
+
 	local propertyLow, propertyHigh = ValueRange.limits(definition)
 	local magnitude, coarse = 0, false
 	local coarseWitness: Witness? = nil
+
 	for i, key in envelope.keys do
 		local value = center.keys[i]
 		local oldKey = oldKeys[key.id]
 		local old = if oldKey
 			then oldKey.value
 			else if oldEnvelope then Curve.evaluate(oldEnvelope, key.t) else 0
+
 		local maximum = math.max(
 			0,
 			math.min(value.value - (propertyLow or -math.huge), (propertyHigh or math.huge) - value.value)
 		)
 		local applied = if key.value ~= old then math.clamp(key.value, 0, maximum) else key.value
 		coarse = coarse or applied ~= key.value
+
 		if applied ~= key.value then
 			coarseWitness = {
 				left = key.t,
@@ -475,6 +570,7 @@ function Constraint.solve(
 						else "Maximum",
 			}
 		end
+
 		key.value = applied
 		magnitude = math.max(
 			magnitude,
@@ -485,9 +581,11 @@ function Constraint.solve(
 				* (definition.domain.max - definition.domain.min)
 		)
 	end
+
 	local baseProof = if shaped
 		then nil
 		else baseline or Constraint.certify(base.source, definition, checkpoint)
+
 	local ranges = if baseProof and baseProof.status == "Valid"
 		then affected(base, candidate, definition, baseProof.intervals)
 		else nil
@@ -496,6 +594,7 @@ function Constraint.solve(
 		if not shaped and not oldEnvelope and magnitude == 0 then
 			candidate = Sources.copyDocument(base)
 		end
+
 		return candidate,
 			{
 				limited = coarse,
@@ -515,9 +614,11 @@ function Constraint.solve(
 					else nil,
 			}
 	end
+
 	if wanted.status == "Unproven" then
 		return nil, { limited = false, fraction = 0, message = wanted.message }
 	end
+
 	if shaped then
 		if
 			Constraint.repairEnvelope(envelope)
@@ -525,8 +626,10 @@ function Constraint.solve(
 		then
 			return candidate, { limited = true, fraction = 1, witness = wanted.witness }
 		end
+
 		return nil, { limited = false, fraction = 0, message = "The shaped Envelope could not be certified." }
 	end
+
 	if not baseProof or baseProof.status ~= "Valid" then
 		return nil,
 			{
@@ -535,17 +638,21 @@ function Constraint.solve(
 				message = "The starting Envelope is outside its bounds; a valid repair is required.",
 			}
 	end
+
 	local lower, upper = 0, 1
 	local best = Sources.copyDocument(base)
 	local witness = wanted.witness
 	local rejected = candidate
+
 	for _ = 1, 24 do
 		if checkpoint then
 			checkpoint()
 		end
+
 		if (upper - lower) * magnitude <= (precision or 1e-6) then
 			break
 		end
+
 		local alpha = (lower + upper) / 2
 		local trial = Sources.copyDocument(candidate)
 		for _, key in trial.source.channels.envelope.keys do
@@ -556,10 +663,12 @@ function Constraint.solve(
 			elseif oldEnvelope then
 				oldValue = Curve.evaluate(oldEnvelope, key.t)
 			end
+
 			key.value = oldValue + (key.value - oldValue) * alpha
 			key.inSlope = oldIn + (key.inSlope - oldIn) * alpha
 			key.outSlope = oldOut + (key.outSlope - oldOut) * alpha
 		end
+
 		local proof = Constraint.certify(trial.source, definition, checkpoint, ranges)
 		if proof.status == "Valid" then
 			lower, best = alpha, trial
@@ -569,14 +678,18 @@ function Constraint.solve(
 			upper, witness, rejected = alpha, proof.witness, trial
 		end
 	end
+
 	local second: Witness? = nil
+
 	if witness and propertyLow ~= nil and propertyHigh ~= nil then
 		local other = table.clone(definition)
+
 		if witness.bound == "Minimum" then
 			other.minimum = nil
 		elseif witness.bound == "Maximum" then
 			other.maximum = nil
 		end
+
 		if witness.bound == "Minimum" or witness.bound == "Maximum" then
 			-- Inspect the nearest rejected trial with the first boundary omitted.
 			-- This locates a simultaneous second boundary even when the channels
@@ -587,6 +700,7 @@ function Constraint.solve(
 			end
 		end
 	end
+
 	return best,
 		{
 			limited = true,

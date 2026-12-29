@@ -1,6 +1,7 @@
 --!strict
 -- The source remains the editing and playback identity. Only its local rendering changes.
 local Flipbook = require(script.Parent.FlipbookProperties)
+
 local active: { [ParticleEmitter]: { copy: ParticleEmitter, patch: Flipbook.Patch? } } = {}
 local Overrides = {}
 
@@ -38,13 +39,16 @@ function Overrides.appearance(source: ParticleEmitter, copy: ParticleEmitter)
 	if content == Content.none and display.Texture ~= "" then
 		content = Content.fromUri(display.Texture)
 	end
+
 	if copy.TextureContent ~= content then
 		copy.TextureContent = content
 	end
+
 	local modifier = display.LocalTransparencyModifier
 	if copy.LocalTransparencyModifier ~= modifier then
 		copy.LocalTransparencyModifier = modifier
 	end
+
 	Flipbook.sync(source, copy, Overrides.patch(source))
 end
 

@@ -2,11 +2,14 @@
 local ContentProvider = game:GetService("ContentProvider")
 local Scope = require(script.Parent.Scope)
 local Tokens = require(script.Parent.DesignTokens)
+
 local Texture = {}
+
 export type Port = {
 	preload: (string, (Enum.AssetFetchStatus) -> ()) -> () -> (),
 	after: (number, () -> ()) -> () -> (),
 }
+
 local default: Port = {
 	preload = function(address, completed)
 		local probe = Instance.new("ImageLabel")
@@ -19,12 +22,14 @@ local default: Port = {
 					status = fetched
 				end)
 			end)
+
 			if active then
 				active = false
 				probe:Destroy()
 				completed(if ok then status else Enum.AssetFetchStatus.Failure)
 			end
 		end)
+
 		return function()
 			if active then
 				active = false
@@ -33,6 +38,7 @@ local default: Port = {
 			end
 		end
 	end,
+
 	after = function(seconds, work)
 		local thread = task.delay(seconds, work)
 		return function()
@@ -40,7 +46,9 @@ local default: Port = {
 		end
 	end,
 }
+
 Texture.defaultPort = table.freeze(default)
+
 function Texture.new(image: ImageLabel, scope: Scope.Scope, changed: () -> (), injected: Port?)
 	local port = injected or default
 	local state, address, columns = "Off", "", 1
@@ -49,28 +57,35 @@ function Texture.new(image: ImageLabel, scope: Scope.Scope, changed: () -> (), i
 	local stopTimeout: (() -> ())? = nil
 	local function clear()
 		generation += 1
+
 		if stopPreload then
 			stopPreload()
 			stopPreload = nil
 		end
+
 		if stopTimeout then
 			stopTimeout()
 			stopTimeout = nil
 		end
 	end
+
 	scope:addCleanup(clear)
+
 	return {
 		set = function(nextAddress: string, nextColumns: number?)
 			if scope.destroyed then
 				return
 			end
+
 			local count = nextColumns or 0
 			if address == nextAddress and columns == count then
 				return
 			end
+
 			clear()
 			address, columns = nextAddress, count
 			image.Image = ""
+
 			if address == "" then
 				state = "Off"
 			elseif
@@ -86,26 +101,33 @@ function Texture.new(image: ImageLabel, scope: Scope.Scope, changed: () -> (), i
 					if scope.destroyed or epoch ~= generation then
 						return
 					end
+
 					local nextState = if status == Enum.AssetFetchStatus.Success then "Loaded" else "Fallback"
+
 					if stopTimeout then
 						stopTimeout()
 						stopTimeout = nil
 					end
+
 					if nextState ~= state then
 						state = nextState
 						changed()
 					end
 				end
+
 				stopTimeout = port.after(Tokens.timing.textureLoadTimeout, function()
 					if scope.destroyed or epoch ~= generation then
 						return
 					end
+
 					stopTimeout = nil
+
 					if state == "Loading" then
 						state = "Fallback"
 						changed()
 					end
 				end)
+
 				local ok, cancel = pcall(port.preload, address, completed)
 				if ok then
 					stopPreload = cancel
@@ -113,11 +135,14 @@ function Texture.new(image: ImageLabel, scope: Scope.Scope, changed: () -> (), i
 					completed(Enum.AssetFetchStatus.Failure)
 				end
 			end
+
 			changed()
 		end,
+
 		state = function()
 			return state
 		end,
 	}
 end
+
 return Texture

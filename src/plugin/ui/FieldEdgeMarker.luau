@@ -1,6 +1,7 @@
 --!strict
 local Gui = require(script.Parent.Gui)
 local Theme = require(script.Parent.ThemeRegistry)
+
 local Marker = {}
 
 function Marker.new(box: GuiObject, color: Theme.ColorRef, paddingLeft: number?): Frame
@@ -13,6 +14,7 @@ function Marker.new(box: GuiObject, color: Theme.ColorRef, paddingLeft: number?)
 		Interactable = false,
 		ZIndex = box.ZIndex + 2,
 	})
+
 	local shape = Gui.frame(edge, {
 		Name = "Shape",
 		Position = UDim2.fromOffset(0, 0),
@@ -21,10 +23,12 @@ function Marker.new(box: GuiObject, color: Theme.ColorRef, paddingLeft: number?)
 		Interactable = false,
 		ZIndex = edge.ZIndex,
 	})
+
 	local fieldCorner = box:FindFirstChildOfClass("UICorner")
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = if fieldCorner then fieldCorner.CornerRadius else UDim.new(0, 5)
 	corner.Parent = shape
+
 	return edge
 end
 

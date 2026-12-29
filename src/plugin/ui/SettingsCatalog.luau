@@ -20,6 +20,7 @@ Catalog.curve = {
 	"CurveRecommended",
 	"CurveRules",
 }
+
 Catalog.panel = {
 	"PanelHeading",
 	"PanelSize",
@@ -34,6 +35,7 @@ Catalog.panel = {
 	"GameScript",
 	"GameCopy",
 }
+
 function Catalog.context(
 	module: string,
 	editor: string
@@ -45,6 +47,8 @@ function Catalog.context(
 	elseif module == "Emitter" then
 		return { label = "Emitter", page = "Emitter", icon = "EmitterTab" }
 	end
+
 	return { page = "Theme" }
 end
+
 return Catalog

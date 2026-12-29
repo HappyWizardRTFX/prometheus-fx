@@ -1,5 +1,6 @@
 --!strict
 local LightPalette = require(script.Parent.LightPalette)
+
 local lightRoles = LightPalette.roles("Soft")
 local light = table.freeze({
 	background = lightRoles.MainBackground,
@@ -14,6 +15,7 @@ local light = table.freeze({
 	key = lightRoles.key,
 	burst = lightRoles.burst,
 })
+
 local dark = table.freeze({
 	background = Color3.fromRGB(15, 18, 24),
 	panel = Color3.fromRGB(24, 29, 38),
@@ -53,6 +55,7 @@ local dark = table.freeze({
 	white = Color3.fromHex("FFFFFF"),
 	black = Color3.fromHex("000000"),
 })
+
 local graphs = {}
 graphs.A = {
 	id = "A",
@@ -70,6 +73,7 @@ graphs.A = {
 	thickness = 2,
 	radius = 5,
 }
+
 graphs.Contrast = {
 	id = "Contrast",
 	canvas = Color3.fromRGB(12, 18, 26),
@@ -86,6 +90,7 @@ graphs.Contrast = {
 	thickness = 3,
 	radius = 6,
 }
+
 graphs.Light = LightPalette.graph("Soft")
 
 graphs.Graphite = {
@@ -104,6 +109,7 @@ graphs.Graphite = {
 	thickness = 2,
 	radius = 5,
 }
+
 return table.freeze({
 	-- P469: channel identity must remain independent of the chosen Highlight.
 	textureChannels = table.freeze({

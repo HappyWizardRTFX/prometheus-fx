@@ -9,6 +9,7 @@ local Registry = require(script.Parent.Parent.editor.CommandRegistry)
 local Pixels = require(script.Parent.TextureChannelPixels)
 local Scope = require(script.Parent.Scope)
 local palette = require(script.Parent.ThemeTokens).textureChannels
+
 local Bar = {}
 
 local items = {
@@ -17,6 +18,7 @@ local items = {
 	{ letter = "B", name = "Blue", bit = Pixels.B, ink = palette.B },
 	{ letter = "A", name = "Alpha", bit = Pixels.A, ink = palette.A },
 }
+
 local buttonFill = Gui.tint("buttonFill", Gui.colors.button)
 local excludedFill = Gui.tint("insetField", Gui.colors.panel)
 
@@ -28,7 +30,9 @@ type Channel = {
 	feedbackBorder: UIStroke,
 	feedback: (boolean, boolean) -> (),
 }
+
 type Commands = { isolate: (number) -> boolean, toggle: (number) -> boolean }
+
 export type Bar = {
 	layout: (number) -> (),
 	source: (any) -> (),
@@ -50,7 +54,9 @@ local function centeredLetter(button: TextButton, name: string, text: string, in
 		Size = UDim2.fromScale(1, 1),
 		Interactable = false,
 	})
+
 	Gui.corner(letter, 6)
+
 	if text == "R" then
 		-- A one-unit right inset moves the centered glyph half a unit left
 		-- without moving the square, wash, outline or pointer target.
@@ -58,6 +64,7 @@ local function centeredLetter(button: TextButton, name: string, text: string, in
 		inset.PaddingRight = UDim.new(0, 1)
 		inset.Parent = letter
 	end
+
 	return letter
 end
 
@@ -75,6 +82,7 @@ function Bar.new(
 	local revision = 0
 	local mask = Pixels.Original
 	local compact = false
+
 	local trigger = Gui.button(root, "", {
 		Name = "ChannelSelector",
 		Position = UDim2.new(1, -70, 0, 8),
@@ -83,15 +91,18 @@ function Bar.new(
 		Active = false,
 		Feedback = false,
 	})
+
 	-- A second wash behind the channel ink would lower its contrast. Use
 	-- the existing inner Highlight stroke for both hover and press.
 	local triggerFeedback = Feedback.attach(trigger, scope, "Outline")
 	local highlight = Gui.stroke(trigger, Gui.tint("accent", Gui.colors.accent))
 	highlight.Name = "ChannelHighlight"
 	highlight.Enabled = false
+
 	if hint then
 		hint(trigger, "Preview channels · Choose red, green, blue or alpha.")
 	end
+
 	local shield = Gui.frame(PanelScale.panelRoot(root) or root, {
 		Name = "ChannelMenuShield",
 		Size = UDim2.fromScale(1, 1),
@@ -102,6 +113,7 @@ function Bar.new(
 		ZIndex = 64,
 	})
 	scope:own(shield)
+
 	local menu = Gui.frame(root, {
 		Name = "ChannelMenu",
 		BackgroundColor3 = Gui.tint("panel", Gui.colors.panel),
@@ -113,58 +125,73 @@ function Bar.new(
 	})
 	Gui.corner(menu, 6)
 	Gui.stroke(menu, Gui.tint("border", Gui.colors.border))
+
 	input:addModal(shield, menu, scope)
+
 	local function resetFeedback()
 		triggerFeedback.state(false, false)
+
 		for _, control in controls do
 			control.feedback(false, false)
 		end
 	end
+
 	local function close(): boolean
 		if not menu.Visible then
 			return false
 		end
+
 		revision += 1
 		menu.Visible, shield.Visible, highlight.Enabled = false, false, false
 		triggerFeedback.stroke.Enabled = true
 		resetFeedback()
+
 		return true
 	end
+
 	local function context(): Draft.Context?
 		return if key ~= nil then { epoch = revision, revision = revision } else nil
 	end
+
 	local function generation()
 		return revision
 	end
+
 	local registry = Registry.of(trigger)
 	if registry then
 		registry:exclude(trigger, "Preview channels", "Helper")
 	end
+
 	actions[trigger] = Action.bind(trigger, scope, input, context, generation, function()
 		return compact and root.Visible and key ~= nil and not input:modalBlocked(trigger)
 	end, function()
 		triggerFeedback.state(false, false)
 		menu.Visible, shield.Visible, highlight.Enabled = true, true, true
 		triggerFeedback.stroke.Enabled = false
+
 		return true
 	end)
+
 	scope:track(shield.InputBegan:Connect(function(event)
 		if menu.Visible and Input.isPress(event.UserInputType) and not input:inside(menu) then
 			input:blockPress(event)
 			close()
 		end
 	end))
+
 	scope:track(input.widget.WindowFocusReleased:Connect(close))
 
 	local function paint(requested: number)
 		mask = requested
 		local original = mask == Pixels.Original
 		local solo = key ~= nil and Pixels.single(mask)
+
 		Gui.paint(
 			trigger,
 			"BackgroundColor3",
 			if key ~= nil and mask == Pixels.None then excludedFill else buttonFill
 		)
+
 		for i, control in controls do
 			local item = items[i]
 			local lit = key ~= nil and not original and bit32.btest(mask, item.bit)
@@ -179,6 +206,7 @@ function Bar.new(
 				else UDim2.fromOffset(1 + (i - 1) % 2 * 12, 1 + math.floor((i - 1) / 2) * 12)
 			Gui.paint(indicator, "TextColor3", ink)
 			Gui.paint(control.button, "BackgroundColor3", if excluded then excludedFill else buttonFill)
+
 			control.border.Enabled = lit
 			control.feedbackBorder.Enabled = not lit
 			control.letter.BackgroundTransparency = if lit then 0.88 else 1
@@ -194,16 +222,19 @@ function Bar.new(
 			AnchorPoint = Vector2.new(0, 0.5),
 		})
 		local feedback = Feedback.attach(button, scope, "Outline")
+
 		-- The neutral surface uses the same theme role as Settings. A translucent
 		-- channel wash preserves that surface while inspecting a partial mask.
 		local letter = centeredLetter(button, "Letter", item.letter, item.ink)
 		local indicator = centeredLetter(trigger, "Selection" .. item.letter, item.letter, item.ink)
 		local border = Gui.stroke(button, letter.TextColor3)
 		border.Enabled = false
+
 		-- ThemeInk resolves the semantic letter for light paper and native Studio.
 		scope:track(letter:GetPropertyChangedSignal("TextColor3"):Connect(function()
 			border.Color = letter.TextColor3
 		end))
+
 		table.insert(controls, {
 			button = button,
 			letter = letter,
@@ -212,7 +243,9 @@ function Bar.new(
 			feedbackBorder = feedback.stroke,
 			feedback = feedback.state,
 		})
+
 		button:SetAttribute("PFXLongHintDelay", true)
+
 		if hint then
 			hint(
 				button,
@@ -222,6 +255,7 @@ function Bar.new(
 					.. ") — Click to view only this channel. Right-click to hide or show it."
 			)
 		end
+
 		actions[button] = Action.bind(button, scope, input, context, generation, function()
 			return root.Visible and key ~= nil and (not compact or menu.Visible)
 		end, function()
@@ -229,6 +263,7 @@ function Bar.new(
 		end, function()
 			return commands.toggle(item.bit)
 		end)
+
 		Registry.control(
 			button,
 			scope,
@@ -246,62 +281,79 @@ function Bar.new(
 	end
 
 	paint(mask)
+
 	return {
 		paint = paint,
 		close = close,
+
 		source = function(nextKey)
 			if nextKey == key then
 				return
 			end
+
 			-- A press on an old texture cannot complete on a new one.
 			if not close() and key ~= nil then
 				resetFeedback()
 			end
+
 			key = nextKey
 			revision += 1
 			trigger.Active = key ~= nil
 			trigger:SetAttribute("Disabled", key == nil)
+
 			for _, control in controls do
 				control.button.Active = key ~= nil
 				control.button:SetAttribute("Disabled", key == nil)
 			end
+
 			paint(mask)
 		end,
+
 		layout = function(width)
 			-- Match Settings (26 px, y = 8) and reserve its right-hand slot.
 			local gap = if width >= 178 then 6 else 3
 			local side = math.min(math.floor((width - 50 - 4 * gap) / 4), 26)
+
 			-- Keep the direct targets at least as tall as the zoom controls. At
 			-- smaller widths move the same four actions into a two-row picker.
 			if compact ~= (side < 22) then
 				if not close() then
 					resetFeedback()
 				end
+
 				revision += 1
 				compact = side < 22
 				trigger.Visible = compact
+
 				for _, control in controls do
 					control.button.Parent = if compact then menu else root
 					control.button.ZIndex = if compact then 66 else 1
 					control.letter.ZIndex = control.button.ZIndex + 1
 				end
 			end
+
 			if compact then
 				title.Visible = false
+
 				for i, control in controls do
 					control.button.Size = UDim2.fromOffset(24, 24)
 					control.button.Position =
 						UDim2.fromOffset(4 + (i - 1) % 2 * 28, 16 + math.floor((i - 1) / 2) * 28)
 				end
+
 				return
 			end
+
 			local left = 38 + 4 * (side + gap)
+
 			for i, control in controls do
 				local button = control.button
 				button.Size = UDim2.fromOffset(side, side)
+
 				-- Keep the center exact even for odd sides. UDim offsets truncate half units.
 				button.Position = UDim2.new(1, -left + (i - 1) * (side + gap), 0, 21)
 			end
+
 			-- Keep the title edge attached to the buttons even before a deferred
 			-- AbsoluteSize handler runs after resizing the panel.
 			local reserved = left + 18
@@ -310,4 +362,5 @@ function Bar.new(
 		end,
 	}
 end
+
 return Bar

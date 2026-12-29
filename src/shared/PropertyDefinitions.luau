@@ -1,6 +1,8 @@
 --!strict
 local Types = require(script.Parent.Types)
+
 local Definitions = {}
+
 local function scalar(id: string, property: string, unit: string, maximum: number?): Types.PropertyDefinition
 	return {
 		id = id,
@@ -34,6 +36,7 @@ transparencyView.initialValueRange = { minimum = 0, maximum = 1 }
 transparencyView.boundedFit = true
 transparencyView.normalize = true
 transparencyView.normalizeUnboundedOutside = true
+
 Definitions.Squash = scalar("ParticleEmitter.Squash", "Squash", "squash ratio", nil)
 Definitions.Squash.minimum = nil
 local squashView = assert(Definitions.Squash.view, "Squash view policy is required")
@@ -44,6 +47,7 @@ Definitions.Color.valueType = "Color"
 Definitions.Color.valueEditor = "ColorGradient"
 Definitions.Color.backends = { "NativeColorSequence" }
 Definitions.Color.errorMetric = "MaxRGBComponent"
+
 -- RGB is already bounded to 0..1. Use one visible absolute default rather
 -- than inheriting an invisible relative floor from numeric properties.
 Definitions.Color.absoluteTolerance = 0.005
@@ -59,4 +63,5 @@ Definitions.Brightness.errorMetric = Definitions.Color.errorMetric
 Definitions.Brightness.view =
 	{ fixedTime = true, margin = 0.05, initialValueRange = { minimum = 0, maximum = 1 }, normalize = true }
 Definitions.product = { Definitions.Size, Definitions.Transparency, Definitions.Squash, Definitions.Color }
+
 return Definitions

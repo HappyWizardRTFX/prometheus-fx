@@ -2,21 +2,26 @@
 -- Stable semantic commands. UI bindings carry identity; they never replay GUI events.
 local ErrorText = require(script.Parent.Parent.Shared.ErrorText)
 local Types = require(script.Parent.Parent.Shared.Types)
+
 local Registry = {}
 Registry.__index = Registry
 local roots: { [Instance]: any } = setmetatable({}, { __mode = "k" }) :: any
+
 export type Option = { value: any, title: string, icon: string? }
+
 export type NumberEdit = {
 	value: number,
 	detail: string,
 	layouts: { Option }?,
 	apply: (number, string?) -> (boolean, string?),
 }
+
 export type Outcome = {
 	status: "Applied" | "Unchanged" | "Opened" | "Pending" | "Failed",
 	message: string?,
 	undo: boolean?,
 }
+
 export type Command = {
 	id: string,
 	title: string,
@@ -36,6 +41,7 @@ export type Command = {
 	shortcut: string?,
 	removed: boolean?,
 }
+
 export type Binding = {
 	id: string,
 	value: any?,
@@ -44,6 +50,7 @@ export type Binding = {
 	role: string?,
 	reason: string?,
 }
+
 export type Registry = typeof(setmetatable({
 	commands = {} :: { [string]: Command },
 	bindings = {} :: { [GuiObject]: Binding },
@@ -54,6 +61,7 @@ export type Registry = typeof(setmetatable({
 	revision = 0,
 	closed = false,
 }, Registry))
+
 function Registry.new(context: () -> any): Registry
 	return setmetatable({
 		commands = {},
@@ -66,19 +74,24 @@ function Registry.new(context: () -> any): Registry
 		closed = false,
 	}, Registry)
 end
+
 function Registry.attach(root: Instance, registry: Registry)
 	roots[root] = registry
 end
+
 function Registry.of(object: Instance?): Registry?
 	local current = object
 	while current do
 		if roots[current] then
 			return roots[current]
 		end
+
 		current = current.Parent
 	end
+
 	return nil
 end
+
 function Registry.tag(object: GuiObject, id: string, value: any?)
 	object:SetAttribute("PFXCommandId", id)
 	local registry = Registry.of(object)
@@ -90,9 +103,11 @@ function Registry.tag(object: GuiObject, id: string, value: any?)
 		end
 	end
 end
+
 function Registry.lookup(self: Registry, id: string): Command?
 	return self.commands[id] or (if self.resolve then self.resolve(id) else nil)
 end
+
 function Registry.quickEligible(id: string): boolean
 	return id ~= "Settings.Close"
 		and id ~= "Mouse.Builtins"
@@ -101,20 +116,24 @@ function Registry.quickEligible(id: string): boolean
 		and not id:match("%.ResetAll$")
 		and not id:match("^Example%.")
 end
+
 function Registry.register(self: Registry, command: Command, owner: any?)
 	assert(not self.closed and command.id ~= "" and command.title ~= "", "Invalid command identity")
 	assert(
 		not self.commands[command.id] or self.inactive[command.id],
 		"Duplicate command identity: " .. command.id
 	)
+
 	self.inactive[command.id] = nil
 	assert(command.kind ~= "choice" or (command.options and #command.options > 0), "Choice has no options")
 	self.commands[command.id] = command
+
 	if owner then
 		owner:addCleanup(function()
 			if self.closed or self.commands[command.id] ~= command then
 				return
 			end
+
 			-- Keep a catalog entry for a known but unmounted layout. Drop all
 			-- callbacks that captured its destroyed controls and binding.
 			local dormant = table.clone(command)
@@ -122,23 +141,28 @@ function Registry.register(self: Registry, command: Command, owner: any?)
 			dormant.poll = function()
 				return false, reason
 			end
+
 			dormant.run = function()
 				return false
 			end
+
 			dormant.value = nil
 			self.commands[command.id] = dormant
 			self.inactive[command.id] = true
 			self.revision += 1
 		end)
 	end
+
 	for object, pending in self.pending do
 		if pending.id == command.id then
 			self:bind(object, pending.id, pending.value)
 			self.pending[object] = nil
 		end
 	end
+
 	self.revision += 1
 end
+
 function Registry.bind(self: Registry, object: GuiObject, id: string, value: any?)
 	local command = assert(self.commands[id], "Unregistered UI command: " .. id)
 	local eligible = Registry.quickEligible(id)
@@ -149,9 +173,11 @@ function Registry.bind(self: Registry, object: GuiObject, id: string, value: any
 		title = command.title,
 		role = if eligible then nil else "Helper",
 	}
+
 	object:SetAttribute("PFXCommandId", id)
 	object:SetAttribute("PFXQuickEligible", eligible)
 end
+
 function Registry.exclude(self: Registry, object: GuiObject, title: string, role: string)
 	assert(
 		role == "Number"
@@ -165,14 +191,17 @@ function Registry.exclude(self: Registry, object: GuiObject, title: string, role
 			or role == "EmitterTrack",
 		"Ineligible role is not in the approved contract"
 	)
+
 	local id = "Surface." .. role
 	self.bindings[object] = { id = id, eligible = false, title = title, role = role }
 	object:SetAttribute("PFXCommandId", id)
 	object:SetAttribute("PFXQuickEligible", false)
 end
+
 function Registry.binding(self: Registry, object: Instance?): Binding?
 	local current = object
 	local passive: Binding? = nil
+
 	while current do
 		if current:IsA("GuiObject") and self.bindings[current] then
 			local binding = self.bindings[current]
@@ -181,8 +210,10 @@ function Registry.binding(self: Registry, object: Instance?): Binding?
 				captured.value = binding.value()
 				return captured
 			end
+
 			return binding
 		end
+
 		local pending = if current:IsA("GuiObject") then self.pending[current] else nil
 		if pending then
 			local command = self:lookup(pending.id)
@@ -190,6 +221,7 @@ function Registry.binding(self: Registry, object: Instance?): Binding?
 				return { id = command.id, value = pending.value, eligible = true, title = command.title }
 			end
 		end
+
 		if not passive and (current:IsA("TextLabel") or current:IsA("ImageLabel")) then
 			local role = if current:IsA("TextLabel") then "Label" else "Image"
 			local title = if current:IsA("TextLabel") and current.Text ~= ""
@@ -197,77 +229,99 @@ function Registry.binding(self: Registry, object: Instance?): Binding?
 				else current.Name
 			passive = { id = "Surface." .. role, eligible = false, title = title, role = role }
 		end
+
 		current = current.Parent
 	end
+
 	return passive
 end
+
 function Registry.pollResolved(self: Registry, ctx: any, command: Command?, value: any?): (boolean, string?)
 	if self.closed or not command then
 		return false, nil
 	end
+
 	if command.kind == "choice" and value ~= nil then
 		local found = false
+
 		for _, option in ipairs(command.options or {}) do
 			if option.value == value then
 				found = true
 				break
 			end
 		end
+
 		if not found then
 			return false, nil
 		end
 	end
+
 	local ok, allowed, reason = pcall(command.poll, ctx, value)
 	return ok and allowed == true, if ok then reason else tostring(allowed)
 end
+
 function Registry.poll(self: Registry, id: string, value: any?): (boolean, string?)
 	return self:pollResolved(self.context(), self:lookup(id), value)
 end
+
 function Registry.run(self: Registry, id: string, value: any?): (boolean, string?, Outcome?)
 	local ctx, command = self.context(), self:lookup(id)
 	local allowed, reason = self:pollResolved(ctx, command, value)
 	if not allowed or not command then
 		return false, reason, nil
 	end
+
 	local ok, result = pcall(command.run, ctx, value)
 	if not ok then
 		return false, ErrorText.clean(result), nil
 	end
+
 	if type(result) == "table" then
 		return result.status ~= "Failed", result.message, result
 	end
+
 	return result ~= false, nil, nil
 end
+
 function Registry.titleResolved(command: Command?, value: any?): string?
 	if not command then
 		return nil
 	end
+
 	if command.kind == "choice" and value ~= nil then
 		for _, option in ipairs(command.options or {}) do
 			if option.value == value then
 				return command.title .. ": " .. option.title
 			end
 		end
+
 		return nil
 	end
+
 	if command.formatValue and value ~= nil then
 		return command.title .. ": " .. command.formatValue(value)
 	end
+
 	return command.title
 end
+
 function Registry.title(self: Registry, id: string, value: any?): string?
 	return Registry.titleResolved(self:lookup(id), value)
 end
+
 local function visible(object: GuiObject): boolean
 	local node: Instance? = object
 	while node do
 		if node:IsA("GuiObject") and not node.Visible then
 			return false
 		end
+
 		node = node.Parent
 	end
+
 	return true
 end
+
 -- Most controls already own a semantic handler. Register that handler beside
 -- the control, and drop transient commands when its scoped owner goes away.
 function Registry.control(
@@ -284,22 +338,27 @@ function Registry.control(
 	if not registry then
 		return
 	end
+
 	local command: Command = {
 		id = id,
 		title = title,
 		group = group,
 		icon = icon,
 		kind = "action",
+
 		poll = function()
 			local ok = button.Parent ~= nil and button.Active and (not available or available())
 			return ok, if ok then nil else tostring(button:GetAttribute("Hint") or title)
 		end,
+
 		run = function()
 			return run() ~= false
 		end,
 	}
+
 	registry:register(command)
 	registry:bind(button, id)
+
 	scope:addCleanup(function()
 		if registry.commands[id] == command then
 			registry.commands[id] = nil
@@ -307,6 +366,7 @@ function Registry.control(
 		end
 	end)
 end
+
 function Registry.options(
 	parent: GuiObject,
 	id: string,
@@ -323,29 +383,37 @@ function Registry.options(
 	if not registry then
 		return
 	end
+
 	registry:register({
 		id = id,
 		title = title,
 		group = group,
 		kind = "choice",
 		options = options,
+
 		poll = function(ctx, value)
 			local allowed = (group ~= "Emitter" or ctx.module == "Emitter")
 				and (if available then available() else ctx.settingsWritable ~= false)
 				and (value == nil or (buttons[value] ~= nil and buttons[value].Active))
+
 			return allowed, if allowed then nil else title
 		end,
+
 		value = current,
+
 		run = function(_, value)
 			return type(value) == "string" and choose(value) ~= false
 		end,
 	}, owner)
+
 	for value, button in buttons do
 		registry:bind(button, id, value)
 	end
 end
+
 function Registry.inventory(self: Registry, root: Instance): { string }
 	local missing = {}
+
 	for _, object in root:GetDescendants() do
 		if object:IsA("GuiButton") and visible(object) then
 			local binding = self:binding(object)
@@ -354,9 +422,11 @@ function Registry.inventory(self: Registry, root: Instance): { string }
 			end
 		end
 	end
+
 	table.sort(missing)
 	return missing
 end
+
 function Registry.close(self: Registry)
 	self.closed = true
 	self.resolve = nil
@@ -364,10 +434,12 @@ function Registry.close(self: Registry)
 	table.clear(self.bindings)
 	table.clear(self.pending)
 	table.clear(self.inactive)
+
 	for root, registry in roots do
 		if registry == self then
 			roots[root] = nil
 		end
 	end
 end
+
 return Registry

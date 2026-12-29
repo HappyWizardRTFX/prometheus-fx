@@ -1,3 +1,54 @@
+# Prometheus FX 1.2.0 — Release Notes
+
+- **BuildId:** `cfcd902fc26e`
+- **Bundled Game Runtime:** `PFX` v33 (Public API v4)
+- **License:** MIT (Free & Open Source)
+
+## Downloads
+
+| File | Purpose | SHA-256 |
+| --- | --- | --- |
+| `PrometheusFX.rbxm` / `PrometheusFX-1.2.0.rbxm` | **Main Roblox Studio plugin (1-file drop-in install)** — includes the full editor and bundled `PFX` runtime v33 | `404516f31350d6fdc056d45ced666ad13a037e5347e626213f5c459391ddda21` |
+| `PFX-Runtime-v33.rbxm` | *(Optional)* Standalone `PFX` runtime module for manual project installation (already bundled inside `PrometheusFX.rbxm`) | `b6b4dedbbc167a694b5f409eca4d6a329a9fd39bfe50ac260cac2408e76d3d83` |
+| `SHA256SUMS.txt` | Checksums for release verification | — |
+
+## What's New in 1.2.0
+
+### Solo and Loop
+- An emitter released from Solo follows the next Solo again.
+- The eyes and the Solo button show a Solo of one effect correctly. Clicking an eye no longer mutes everything else.
+- When there is nothing left to mute, Solo says so. A Solo that mutes no one turns itself off and leaves the Solo of other effects alone.
+- Turning Solo on during a Loop no longer stops the whole group or makes muted emitters lose their Loop.
+- Editing one emitter of a looping group no longer restarts all of them. Emitters of different length start every cycle together.
+
+### Vanish and Runtime `v33`
+- Moving **Vanish** to a moment that has already passed clears the particles on the next frame. Before, the edit was ignored until the effect played again.
+- This also works after the last particle was emitted, with several Streams and Bursts.
+- Places that already contain the game script: open **Emitter → In game** and click **Update script**.
+
+### Creating effects
+- Quick presses of **New** create an effect each time. Before, every second press could be lost.
+
+### Color
+- The first opening of Color takes about 30–40 ms instead of about 150 ms.
+- Saved gradients that arrive a moment later never interrupt a drag, a tab name you are typing or an **Undo** message.
+
+### Texture
+- Files that cannot be opened are named together with the reason: wrong type, empty, too large, or no room left (16 files or 64 MiB).
+- The first upload explains which Studio permission is needed instead of reporting a failure.
+- Selecting a texture no longer rebuilds the whole gallery.
+
+### Panel
+- The size of the numbers below the graph applies to the open panel at once.
+- The mouse cursor belongs to the panel over its whole area and returns after Studio replaced it.
+- Turning off the automatic game script right after the panel opens is respected.
+- Clearer messages in the group card, and a very small graph no longer causes an error.
+
+### For developers
+- `App.luau` went from 7,045 lines to about 160. Its parts live in `src/plugin/mount/`, and large views and controllers have a folder of their own modules with typed contexts.
+
+---
+
 # Prometheus FX 1.1.0 — Release Notes
 
 - **BuildId:** `06a410d1ef40`

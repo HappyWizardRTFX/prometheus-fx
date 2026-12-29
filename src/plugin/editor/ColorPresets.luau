@@ -1,14 +1,19 @@
 --!strict
 local Types = require(script.Parent.Parent.Shared.Types)
+
 local Presets = {}
+
 export type Palette = { name: string, points: { Types.ColorPoint }, variants: { { Types.ColorPoint } } }
+
 local function p(t: number, hex: string): Types.ColorPoint
 	local n = assert(tonumber(hex, 16))
 	return { t = t, r = math.floor(n / 65536) / 255, g = math.floor(n / 256) % 256 / 255, b = n % 256 / 255 }
 end
+
 local function palette(name: string, variants: { { Types.ColorPoint } }): Palette
 	return { name = name, points = variants[1], variants = variants }
 end
+
 Presets.builtins = {
 	palette("Fire", {
 		{ p(0, "FFF2A6"), p(0.35, "FF5908"), p(1, "260401") },
@@ -42,16 +47,22 @@ Presets.builtins = {
 		{ p(0, "000000"), p(0.5, "FFFFFF"), p(1, "000000") },
 	}),
 }
+
 Presets.white = { p(0, "FFFFFF"), p(1, "FFFFFF") }
+
 function Presets.reversed(points: { Types.ColorPoint }): { Types.ColorPoint }
 	local result: { Types.ColorPoint } = table.create(#points)
+
 	for i = #points, 1, -1 do
 		local point = points[i]
 		table.insert(result, { t = math.clamp(1 - point.t, 0, 1), r = point.r, g = point.g, b = point.b })
 	end
+
 	if #result > 0 then
 		result[1].t, result[#result].t = 0, 1
 	end
+
 	return result
 end
+
 return Presets

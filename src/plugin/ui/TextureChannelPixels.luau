@@ -15,11 +15,14 @@ function Pixels.convert(src: buffer, dst: buffer, mask: number, first: number, c
 	local bytes = buffer.len(src)
 	assert(src ~= dst and buffer.len(dst) == bytes and bytes % 4 == 0, "Invalid RGBA buffers")
 	assert(Pixels.valid(mask), "Invalid channel mask")
+
 	assert(
 		first >= 0 and first % 1 == 0 and count >= 0 and count % 1 == 0 and first + count <= bytes / 4,
 		"Invalid pixel range"
 	)
+
 	local start, last = first * 4, (first + count) * 4 - 1
+
 	if count == 0 then
 		return
 	elseif mask == 0 then
@@ -29,27 +32,34 @@ function Pixels.convert(src: buffer, dst: buffer, mask: number, first: number, c
 		buffer.copy(dst, start, src, start, count * 4)
 		return
 	end
+
 	local offset = offsets[mask]
 	if offset ~= nil then
 		for i = start, last, 4 do
 			local v = buffer.readu8(src, i + offset)
 			buffer.writeu32(dst, i, 0xFF000000 + v * 0x010101)
 		end
+
 		return
 	end
+
 	-- Luau buffer words are little-endian. RGBA in memory is 0xAABBGGRR.
 	local keep = 0
+
 	for channel = 0, 3 do
 		if bit32.btest(mask, 2 ^ channel) then
 			keep = bit32.bor(keep, bit32.lshift(255, 8 * channel))
 		end
 	end
+
 	if bit32.btest(mask, Pixels.A) then
 		for i = start, last, 4 do
 			buffer.writeu32(dst, i, bit32.band(buffer.readu32(src, i), keep))
 		end
+
 		return
 	end
+
 	-- With alpha excluded the high byte is zero, so adding opaque alpha
 	-- cannot carry into any RGB byte.
 	for i = start, last, 4 do

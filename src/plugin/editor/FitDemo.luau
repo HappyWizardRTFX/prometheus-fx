@@ -3,9 +3,11 @@ local Types = require(script.Parent.Parent.Shared.Types)
 local Definitions = require(script.Parent.Parent.Shared.PropertyDefinitions)
 local Compiler = require(script.Parent.Parent.Shared.compile.BackendCompiler)
 local Accuracy = require(script.Parent.FitAccuracy)
+
 local Demo = {}
 function Demo.document(): Types.Document
 	local keys: { Types.Key } = {}
+
 	for i = 0, 63 do
 		local t = i / 63
 		table.insert(keys, {
@@ -18,6 +20,7 @@ function Demo.document(): Types.Document
 			outSlope = 0,
 		})
 	end
+
 	return {
 		schema = 2,
 		id = "FitAccuracyDemo",
@@ -34,6 +37,7 @@ function Demo.document(): Types.Document
 		},
 	}
 end
+
 function Demo.compile(
 	mode: string,
 	custom: number?,
@@ -44,6 +48,8 @@ function Demo.compile(
 	local absolute, relative = Accuracy.resolve(policy or definition, mode, custom)
 	assert(absolute ~= nil and relative ~= nil, "Unknown fit accuracy mode")
 	definition.absoluteTolerance, definition.relativeTolerance = absolute, relative
+
 	return Compiler.compile(Demo.document(), definition, "NativeNumberSequence", 0, checkpoint)
 end
+
 return Demo

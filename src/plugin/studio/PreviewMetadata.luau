@@ -1,6 +1,7 @@
 --!strict
 -- Owned, portable preview fields share the existing authoring configuration.
 local State = require(script.Parent.Parent.Runtime.EditorState)
+
 local Metadata = {}
 local created: { [Configuration]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local retired: { [Configuration]: boolean } = setmetatable({}, { __mode = "k" }) :: any
@@ -15,10 +16,13 @@ function Metadata.write(emitter: ParticleEmitter, name: string, value: string?, 
 	assert(not ambiguous, "The emitter has an unrelated authoring container.")
 	local stored = if holder then holder:GetAttribute(name) else nil
 	assert(stored == before, "Preview recovery changed; original preserved.")
+
 	if stored == value then
 		return holder
 	end
+
 	local target: Configuration
+
 	if not holder then
 		local fresh = Instance.new("Configuration")
 		fresh.Name = State.previewAuthoring
@@ -26,23 +30,28 @@ function Metadata.write(emitter: ParticleEmitter, name: string, value: string?, 
 		fresh:SetAttribute(name, value)
 		created[fresh] = true
 		fresh.Parent = emitter
+
 		target = fresh
 	else
 		holder:SetAttribute(name, value)
 		target = holder
 	end
+
 	if State.previewHolder(emitter) ~= target or target:GetAttribute(name) ~= value then
 		if target.Parent == emitter and target:GetAttribute(name) == value then
 			target:SetAttribute(name, before)
 		end
+
 		error("Preview recovery changed while writing; original preserved.")
 	end
+
 	if value == nil and created[target] and #target:GetChildren() == 0 and #target:GetTags() == 0 then
 		for attribute in target:GetAttributes() do
 			if attribute ~= "Format" then
 				return target
 			end
 		end
+
 		-- Detach instead of Destroy: native Undo may return to a step whose
 		-- snapshot holds this carrier, and its preview recovery record is how
 		-- SourceEnabled restores the authored Enabled value there.
@@ -50,6 +59,7 @@ function Metadata.write(emitter: ParticleEmitter, name: string, value: string?, 
 		target.Parent = nil
 		return nil
 	end
+
 	return target
 end
 
@@ -81,16 +91,19 @@ function Metadata.retireDuplicateMute(
 	then
 		return
 	end
+
 	for name in helper:GetAttributes() do
 		if name ~= "Format" and name ~= State.previewMuteOwner then
 			return
 		end
 	end
+
 	for _, other in emitter:GetChildren() do
 		if other.Name == State.previewAuthoring and other ~= recorded and other ~= helper then
 			return
 		end
 	end
+
 	helper.Parent = nil
 end
 
