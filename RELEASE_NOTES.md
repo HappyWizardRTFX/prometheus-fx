@@ -1,3 +1,35 @@
+# Prometheus FX 1.2.1 — Release Notes
+
+- **BuildId:** `ff8fb24953e5`
+- **Bundled Game Runtime:** `PFX` v33 (Public API v4)
+- **License:** MIT (Free & Open Source)
+
+## Downloads
+
+| File | Purpose | SHA-256 |
+| --- | --- | --- |
+| `PrometheusFX.rbxm` / `PrometheusFX-1.2.1.rbxm` | **Main Roblox Studio plugin (1-file drop-in install)** — includes the full editor and bundled `PFX` runtime v33 | `87c9da8124119a7d0e00876121150a60aed40778a123421a103d65f06fca024e` |
+| `PFX-Runtime-v33.rbxm` | *(Optional)* Standalone `PFX` runtime module for manual project installation (already bundled inside `PrometheusFX.rbxm`) | `b6b4dedbbc167a694b5f409eca4d6a329a9fd39bfe50ac260cac2408e76d3d83` |
+| `SHA256SUMS.txt` | Checksums for release verification | — |
+
+## What's New in 1.2.1
+
+A focused maintenance release building on [Prometheus FX 1.2.0](https://github.com/HappyWizardRTFX/prometheus-fx/releases/tag/v1.2.0) and its [illustrated guide](https://github.com/HappyWizardRTFX/prometheus-fx/blob/main/docs/GUIDE.md).
+
+### Texture multi-upload
+- **Saved asset IDs are never lost on a failed apply.** If the last selected image in a multi-image upload was already uploaded to Roblox and applying it to the emitter fails (for example, when the emitter is locked or removed), Prometheus FX keeps the saved asset ID intact instead of clearing it and suggests clicking **Use on emitter** to retry.
+- **Clean multi-selection after every transition.** Picking a **Recent** texture, typing a Texture ID, removing a **From Disk** item, restoring it with Undo, or switching back to an emitter with **Try on** now clears stale multi-selection entries and resets the `Shift+click` range anchor so the Upload count and ranges always match what is shown.
+- **Clear Creator Store permission message during batch uploads.** When a multi-image upload triggers Roblox's first-time Asset Creation permission prompt, the status line shows the complete instruction directly instead of prefixing it with `"0 uploaded. ..."` and clipping the end.
+
+### Mouse settings & help examples
+- **Correct captions for moving curve presets and color categories.** The Settings example popups for **Reorder curve presets** and **Reorder gradient categories** now match the active gesture (`Ctrl + Left-press` by default) and update dynamically if rebound, matching the already-corrected artwork and tooltip text.
+- **Dynamic Pan wording and consistent metadata.** Rebinding **Move the view (Pan)** now updates both its description and example caption to the chosen button, and the **Reorder gradient categories** fallback description matches `Ctrl + Left`.
+
+### Documentation
+- Clarified the Texture upload permission note in the [illustrated guide](https://github.com/HappyWizardRTFX/prometheus-fx/blob/main/docs/guide/color-and-texture.md) and [controls troubleshooting table](https://github.com/HappyWizardRTFX/prometheus-fx/blob/main/docs/guide/controls.md) for both **Creator Store** installs (**Allow** / **Plugins → Manage Plugins → Asset Creation**) and manual `.rbxm` installs (**Studio Settings → Advanced → Allow Local Plugins To Create Assets**).
+
+---
+
 # Prometheus FX 1.2.0 — Release Notes
 
 - **BuildId:** `45fd085af827`

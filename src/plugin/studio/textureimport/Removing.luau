@@ -76,10 +76,16 @@ function Removing.create(images: Context.Context)
 					Helpers.releaseEntry(entry)
 				end
 
+				images.selection[id] = nil
+
 				if images.selected == id then
 					images.selected = if images.entries[math.min(index, #images.entries)]
 						then images.entries[math.min(index, #images.entries)].id
 						else nil
+				end
+
+				if images.anchor == id then
+					images.anchor = images.selected
 				end
 
 				images.status = "Image removed from From Disk."
@@ -204,7 +210,7 @@ function Removing.createRestore(images: Context.Context)
 			images.galleryRevision += 1
 
 			if reselect then
-				images.selected = entry.id
+				images.selected, images.anchor, images.selection = entry.id, entry.id, { [entry.id] = true }
 			end
 
 			images.status = if persistent and not savedMetadata

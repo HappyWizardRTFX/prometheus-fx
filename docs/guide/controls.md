@@ -217,7 +217,7 @@ Click a line to open its table.
 | The curve is gone from the graph | Press <kbd>S</kbd>. |
 | Only one emitter plays | Solo is on. Right-click **Solo**, or press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>. |
 | A burst works in Studio but not in the game | Open **Emitter → `</>`** and press **Add script**. |
-| Upload is blocked | Turn on **Allow Local Plugins To Create Assets** in **Studio Settings → Advanced**, then press **Retry Upload**. |
+| Upload is blocked | Creator Store install: click **Allow** (or enable **Asset Creation** in **Plugins → Manage Plugins**). Manual `.rbxm` install: turn on **Allow Local Plugins To Create Assets** in **Studio Settings → Advanced**. Then press **Retry Upload**. |
 | A key jumps when you drag it | Snap is on. Click the magnet to turn it off. |
 | A preset removed the envelope | Press <kbd>Ctrl</kbd> + <kbd>Z</kbd>, then hold <kbd>Alt</kbd> and click the preset again. |
 | A keyboard shortcut does nothing | Move the mouse over the Prometheus FX panel first. |

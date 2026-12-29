@@ -36,20 +36,16 @@
 
 ---
 
-## What's New in v1.2.0
+## What's New in v1.2.1
 
-- **Upload several images at once:** open images from your computer, select a row with `Shift+click` (or one by one with `Ctrl+click`) and press **Upload** once. The last selected image goes on the emitter.
-- **Less work while you resize the panel:** the graph is drawn at most once or twice for each step instead of up to three times, and not at all while another page is open.
-- **Steady empty page:** "Select an emitter" stays still while you drag the panel border and moves to the middle when you stop.
-- **Solo you can trust:** the eyes and the Solo button always show what really plays, Solo works again right after you release an emitter, and a Loop keeps every emitter when you turn Solo on and off.
-- **Group Loop stays together:** editing one emitter no longer restarts the others, and emitters of different length no longer drift apart.
-- **Vanish edits apply at once:** move **Vanish** to an earlier moment while the effect plays and the particles clear, in the preview and in the game (bundled Runtime `v33`).
-- **Quick New:** pressing **New** several times in a row creates an effect every time.
-- **Color opens about four times faster** the first time you use it.
-- **Clearer texture import:** skipped files are named with the reason, and the first upload explains the Studio permission it needs.
-- **Easier to read source:** the 7,000-line `App.luau` is now about 160 lines plus small modules with one job each.
+Builds on [v1.2.0](https://github.com/HappyWizardRTFX/prometheus-fx/releases/tag/v1.2.0) (illustrated guide with 26 films, multi-image Upload, smoother panel resizing, Solo & Loop fixes, Runtime `v33`, faster Color, and modular source):
 
-Full changelog & SHA-256 checksums: [**Release v1.2.0**](https://github.com/HappyWizardRTFX/prometheus-fx/releases/tag/v1.2.0) · [**RELEASE_NOTES.md**](RELEASE_NOTES.md)
+- **Multi-upload asset ID safety:** if the last selected image was already uploaded to Roblox and applying it to the emitter fails, Prometheus FX keeps its saved asset ID intact instead of clearing it and suggests clicking **Use on emitter**.
+- **Clean multi-selection resets:** selecting a **Recent** texture, typing a Texture ID, removing or restoring a **From Disk** image, or switching back to an emitter with **Try on** now clears stale multi-selection state and resets the `Shift+click` range anchor.
+- **Unclipped Creator Store upload prompt:** batch uploads that trigger Studio's first-time Asset Creation permission prompt now show the full instruction directly instead of clipping it behind `"0 uploaded."`.
+- **Accurate mouse example captions & Pan rebind text:** Settings examples for **Reorder curve presets** and **Reorder gradient categories** show `Ctrl + Left-press` (and follow rebinds), **Pan** help/captions follow rebinds, and the upload permission guide now covers both Creator Store and manual `.rbxm` installs.
+
+Full changelog & SHA-256 checksums: [**Release v1.2.1**](https://github.com/HappyWizardRTFX/prometheus-fx/releases/tag/v1.2.1) · [**RELEASE_NOTES.md**](RELEASE_NOTES.md)
 
 ---
 
@@ -100,7 +96,7 @@ Free. Open source (MIT). No license keys, telemetry, or subscriptions.
 
 ### Option 2 — Manual 1-File Install (`PrometheusFX.rbxm`, 10 Seconds)
 
-You only need **one file** (`PrometheusFX.rbxm` or `PrometheusFX-1.2.0.rbxm`). It contains the entire Studio plugin and the bundled `PFX` game runtime (`v33`).
+You only need **one file** (`PrometheusFX.rbxm` or `PrometheusFX-1.2.1.rbxm`). It contains the entire Studio plugin and the bundled `PFX` game runtime (`v33`).
 
 1. Download **`PrometheusFX.rbxm`** from the [**Latest Release**](https://github.com/HappyWizardRTFX/prometheus-fx/releases/latest) *(optionally verify its checksum against `SHA256SUMS.txt`)*.
 2. Open **Roblox Studio** → go to the **Plugins** tab → click **Plugins Folder** *(this opens `%LOCALAPPDATA%\Roblox\Plugins` on Windows or `~/Documents/Roblox/Plugins` on macOS)*.

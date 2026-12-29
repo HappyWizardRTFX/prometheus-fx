@@ -126,11 +126,16 @@ local function applyToEmitter(images: Context.Context, entry: Context.Entry, id:
 		end
 
 		if not applied then
-			images.updateRecord(entry, id, nil, entry.flipbook)
+			if not entry.assetId then
+				images.updateRecord(entry, id, nil, entry.flipbook)
+			end
+
 			return {
 				uploaded = false,
 				applied = false,
-				message = "Image uploaded. " .. (issue or "Click Upload to try applying it again."),
+				message = if entry.assetId
+					then "Could not apply to emitter. " .. (issue or "Click Use on emitter to try again.")
+					else "Image uploaded. " .. (issue or "Click Upload to try applying it again."),
 			}
 		end
 	end
@@ -217,8 +222,14 @@ local function describeSeveral(
 ): string
 	local first = failed[1]
 
-	-- The page recognizes this text and shows how to turn uploads on.
-	if first and first.message == Helpers.PERMISSION_BLOCKED then
+	-- The page recognizes these texts and shows how to turn uploads on.
+	if
+		first
+		and (
+			first.message == Helpers.PERMISSION_BLOCKED
+			or (uploaded == 0 and first.message == PERMISSION_ASKED)
+		)
+	then
 		return first.message
 	end
 

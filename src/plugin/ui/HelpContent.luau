@@ -102,6 +102,33 @@ function Content.fromText(value: string, title: string?): Model
 	}
 end
 
+local function heldButton(value: string, word: string): string?
+	local held = Gestures.parse(value)
+	if not held then
+		return nil
+	end
+
+	return (if held.ctrl then "Ctrl + " else "")
+		.. (if held.shift then "Shift + " else "")
+		.. (if held.alt then "Alt + " else "")
+		.. held.button:lower()
+		.. " "
+		.. word
+end
+
+local function pressCombo(value: string): string?
+	local held = Gestures.parse(value)
+	if not held then
+		return nil
+	end
+
+	return (if held.ctrl then "Ctrl + " else "")
+		.. (if held.shift then "Shift + " else "")
+		.. (if held.alt then "Alt + " else "")
+		.. held.button
+		.. "-press"
+end
+
 -- Help is written for the factory gestures. This names the gestures the user has chosen.
 local function mouseReplacements(
 	id: string,
@@ -143,7 +170,8 @@ local function mouseReplacements(
 	elseif id == "lastStop" then
 		replacements["Ctrl + Shift + click"] = Gestures.label(Gestures.value("lastStopClick", mouse))
 	elseif id == "pan" then
-		replacements["middle mouse button"] = "right mouse button"
+		replacements["middle mouse button"] = heldButton(Gestures.value(id, mouse), "mouse button")
+			or "right mouse button"
 	elseif id == "lastStopClick" then
 		if Gestures.value(id, mouse) == Gestures.byId[id].factory then
 			replacements["{key}"] = binding
@@ -339,8 +367,10 @@ function Content.caption(
 			replacements.Ctrl, replacements.Shift =
 				Gestures.label(Gestures.value("small", mouse)), Gestures.label(Gestures.value("big", mouse))
 		elseif id == "pan" then
-			replacements["middle button"] = "right button"
+			replacements["middle button"] = heldButton(Gestures.value(id, mouse), "button") or "right button"
 			replacements["Middle drag"] = Content.combo(id, mouse)
+		elseif id == "sortPresets" or id == "moveCategory" then
+			replacements["Middle-press"] = pressCombo(Gestures.value(id, mouse)) or Content.combo(id, mouse)
 		end
 	elseif section == "Curve" and id == "SnapGlow" then
 		replacements.Ctrl = Gestures.label(Gestures.value("temporarySnap", mouse))

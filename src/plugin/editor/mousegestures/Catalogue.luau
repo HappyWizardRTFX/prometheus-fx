@@ -705,11 +705,11 @@ local texts: { { string } } = {
 		"Color",
 		"moveCategory",
 		"Reorder gradient categories",
-		"Middle",
+		"Ctrl + Left",
 		"Category tab",
 		"Drag",
 		"",
-		"Drag a category with the middle button to change its position.",
+		"Hold Ctrl and drag a category to change its position.",
 	},
 	{
 		"Color",

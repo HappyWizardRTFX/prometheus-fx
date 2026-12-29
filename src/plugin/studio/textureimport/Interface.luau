@@ -19,9 +19,11 @@ function Interface.create(images: Context.Context)
 
 		-- Editing the Texture ID or Recent clears gallery selection while Try on continues.
 		deselect = function()
-			if images.selected ~= nil then
+			if images.selected ~= nil or next(images.selection) ~= nil or images.anchor ~= nil then
 				invalidate()
 				images.selected = nil
+				images.anchor = nil
+				table.clear(images.selection)
 				images.status = ""
 				notify()
 			end
@@ -83,7 +85,8 @@ function Interface.create(images: Context.Context)
 					if assigned then
 						for _, entry in images.entries do
 							if Helpers.texture(entry) == assigned then
-								images.selected = entry.id
+								images.selected, images.anchor, images.selection =
+									entry.id, entry.id, { [entry.id] = true }
 								break
 							end
 						end

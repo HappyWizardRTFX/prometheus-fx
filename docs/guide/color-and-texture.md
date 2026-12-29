@@ -38,7 +38,7 @@ Open the page **Texture** and press **+ Open**. Choose one or more PNG or JPG fi
 
 Every uploaded picture gets a green **ID** mark. Only the picture you selected **last** goes on the emitter. <kbd>Ctrl</kbd> + click adds or takes out one picture.
 
-> **Is the first upload blocked?** Open **File → Studio Settings → Advanced**, turn on **Allow Local Plugins To Create Assets** and press **Retry Upload**.
+> **Is the first upload blocked?** If you installed from the Creator Store, click **Allow** when Studio asks (or open **Plugins → Manage Plugins** and allow **Asset Creation** for Prometheus FX). If you installed manually with `.rbxm`, open **File → Studio Settings → Advanced** and turn on **Allow Local Plugins To Create Assets**. Then press **Retry Upload**.
 
 Want to look first? **Try on** shows a picture on your emitter for a moment, without an upload.
 
