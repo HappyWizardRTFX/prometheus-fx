@@ -2,7 +2,7 @@
 -- GENERATED from the approved help snapshot by scripts/ui-help-build.ps1. Do not edit.
 local data: any = {
 	["revision"] = "ui-clarity-r5",
-	["sourceHash"] = "18ddbad1c1315dcdb44c1c664780f80b9dc698abde6f326f82a6e63eefe3f77a",
+	["sourceHash"] = "e1e5725383b7def90b9decac36a67da20511fce4a9166c16a86631b4689cbb0c",
 	["Style"] = {
 		["bodySize"] = 7.2,
 		["titleSize"] = 8.5,
@@ -172,7 +172,7 @@ local data: any = {
 			["status"] = "active",
 			["title"] = "Delete a key",
 			["where"] = "Graph → a key",
-			["tip"] = "**Right-click** a key to delete it.\n\nIf several keys are selected and you right-click one of them, all selected keys are deleted.",
+			["tip"] = "**Right-click** a key to delete it.\n\nOnly this key is deleted. To delete all selected keys, hold **Ctrl** and right-click the graph.",
 			["binding"] = "",
 		},
 		["keyMenu"] = {

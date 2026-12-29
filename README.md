@@ -13,6 +13,7 @@
   <a href="https://create.roblox.com/store/asset/104544525345678"><img alt="Get on Roblox Creator Store" src="https://img.shields.io/badge/Roblox%20Creator%20Store-Free%20Install-00a2ff?style=for-the-badge&logo=roblox"></a>
   <a href="https://github.com/HappyWizardRTFX/prometheus-fx/releases/latest"><img alt="Download PrometheusFX.rbxm" src="https://img.shields.io/badge/Download-PrometheusFX.rbxm-2ea44f?style=for-the-badge"></a>
   <a href="https://github.com/HappyWizardRTFX/prometheus-fx/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/HappyWizardRTFX/prometheus-fx?style=for-the-badge&color=f5a623"></a>
+  <a href="docs/GUIDE.md"><img alt="Illustrated guide" src="https://img.shields.io/badge/Guide-with%20films-ff5a7a?style=for-the-badge"></a>
   <a href="docs/AI_REFERENCE.md"><img alt="AI / LLM Docs" src="https://img.shields.io/badge/Docs-AI%20%2F%20LLM%20Reference-38b2ac?style=for-the-badge"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge"></a>
 </p>
@@ -20,6 +21,18 @@
 <p align="center">
   <img src="docs/screenshots/01-curves.png" alt="Prometheus FX Curve Editor showing Size curve, Envelope bounds, template strip and tangent modes" width="100%">
 </p>
+
+---
+
+## Learn It: the Illustrated Guide
+
+**[Open the guide](docs/GUIDE.md)**: short pages in simple words, with a small film of the real panel for every main function.
+
+| | |
+| --- | --- |
+| [Make your first effect](docs/GUIDE.md) | [Curves](docs/guide/curves.md) |
+| [Exact values and math](docs/guide/exact-values.md) | [Color and your own pictures](docs/guide/color-and-texture.md) |
+| [Bursts, timing, groups and your game](docs/guide/emitter.md) | [Every key and mouse action](docs/guide/controls.md) |
 
 ---
 
@@ -123,7 +136,7 @@ handle.stop("Complete")
 
 ## Default Keyboard & Mouse Controls
 
-The most used ones are below. You can change most of them in **Settings → Keys** and **Settings → Mouse**.
+The most used ones are below. [All keys and mouse actions](docs/guide/controls.md) are in the guide. You can change most of them in **Settings → Keys** and **Settings → Mouse**.
 
 | Action | Default Binding |
 | --- | --- |

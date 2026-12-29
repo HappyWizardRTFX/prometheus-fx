@@ -539,10 +539,31 @@ function Strip.new(
 		end
 	end
 
-	-- The strip follows both its own size and the plot above it. The plot is placed later in
-	-- the same frame, so one deferred drawing uses the final place of both.
+	local function redraw()
+		if not scope.destroyed then
+			render(current, currentStyle, target, currentTimeline, currentSwatch)
+		end
+	end
+
+	-- The plot above the strip is placed last. Its report comes before the frame is shown, so the
+	-- strip is drawn right then and moves together with the graph.
+	followPlot = function(plot: Frame)
+		if plot ~= followedPlot then
+			followedPlot = plot
+			scope:track(plot:GetPropertyChangedSignal("AbsoluteSize"):Connect(redraw))
+		end
+	end
+
+	-- The strip learns its own size before the plot has moved. The later drawing is for the
+	-- steps that leave the plot alone; after all others it finds nothing to change.
+	-- The Color page has no plot, so nothing needs to be waited for there.
 	local queued = false
-	local function follow()
+	scope:track(root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if not currentTimeline then
+			redraw()
+			return
+		end
+
 		if queued then
 			return
 		end
@@ -550,21 +571,9 @@ function Strip.new(
 		queued = true
 		task.defer(function()
 			queued = false
-
-			if not scope.destroyed then
-				render(current, currentStyle, target, currentTimeline, currentSwatch)
-			end
+			redraw()
 		end)
-	end
-
-	followPlot = function(plot: Frame)
-		if plot ~= followedPlot then
-			followedPlot = plot
-			scope:track(plot:GetPropertyChangedSignal("AbsoluteSize"):Connect(follow))
-		end
-	end
-
-	scope:track(root:GetPropertyChangedSignal("AbsoluteSize"):Connect(follow))
+	end))
 
 	return {
 		root = root,
