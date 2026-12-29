@@ -65,7 +65,8 @@ function LocalFiles.create(editor: Context.Context)
 		button: TextButton,
 		run: () -> boolean?,
 		right: (() -> boolean?)?,
-		ownerScope: Scope.Scope?
+		ownerScope: Scope.Scope?,
+		pressed: ((InputObject) -> ())?
 	)
 		actions[button] = Action.bind(
 			button,
@@ -80,7 +81,12 @@ function LocalFiles.create(editor: Context.Context)
 			end,
 			run,
 			right,
-			nil,
+			if pressed
+				then function(event)
+					pressed(event)
+					return true
+				end
+				else nil,
 			if right then "galleryRemove" else nil
 		)
 	end

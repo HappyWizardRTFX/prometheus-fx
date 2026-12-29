@@ -81,6 +81,7 @@ end
 local function bannerText(
 	editor: Context.Context,
 	entry: Import.Entry?,
+	selected: number,
 	tryingOn: boolean,
 	tryingThis: boolean,
 	available: boolean,
@@ -92,6 +93,10 @@ local function bannerText(
 
 	if not entry then
 		return ""
+	end
+
+	if selected > 1 then
+		return string.format("%s · %d selected", entry.name, selected)
 	end
 
 	if entry.assetId ~= nil then
@@ -109,8 +114,9 @@ local function renderActions(
 	editor: Context.Context,
 	target: Instance?,
 	entry: Import.Entry?,
-	busy: boolean
+	state: any
 ): boolean
+	local busy, selected, waiting = state.busy, #state.selection, state.waiting
 	local tryingOn, matching = editor.imports.selectionPreview(entry)
 	local tryingThis = tryingOn and matching and editor.previewRecentId == nil
 	local uploaded = entry ~= nil and entry.assetId ~= nil
@@ -120,7 +126,8 @@ local function renderActions(
 	local available, reason = editor.imports.availability()
 
 	editor.tryOn:SetAttribute("Wanted", entry ~= nil and not uploaded and not tryingThis)
-	editor.upload:SetAttribute("Wanted", entry ~= nil and not uploaded)
+	editor.setUploadCount(waiting)
+	editor.upload:SetAttribute("Wanted", waiting > 0)
 	editor.use:SetAttribute("Wanted", uploaded)
 	editor.remove:SetAttribute("Wanted", entry ~= nil)
 	editor.restore:SetAttribute("Wanted", tryingOn)
@@ -132,7 +139,7 @@ local function renderActions(
 
 	editor.actionBar.Visible = entry ~= nil or tryingOn
 	editor.layoutBar()
-	editor.banner.Text = bannerText(editor, entry, tryingOn, tryingThis, available, reason)
+	editor.banner.Text = bannerText(editor, entry, selected, tryingOn, tryingThis, available, reason)
 
 	return editor.badge.set(
 		if tryingThis
@@ -445,7 +452,7 @@ local function render(editor: Context.Context, target: Instance?)
 
 	editor.empty.Visible = hasNothingToShow(editor, target, entry)
 	editor.syncBackground()
-	local badgeChanged = renderActions(editor, target, entry, state.busy)
+	local badgeChanged = renderActions(editor, target, entry, state)
 	renderAddress(editor, entry)
 
 	editor.recentTarget, editor.recentId = target, TextureId.current(target)

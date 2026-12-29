@@ -5,6 +5,7 @@ local Cursor = require(script.Parent.CursorLease)
 local WidgetCursor = {}
 local arrow = "rbxasset://SystemCursors/Arrow"
 local textCursor = "rbxasset://SystemCursors/IBeam"
+local resizePause = 0.2
 
 type Watch = (TextBox) -> ()
 
@@ -33,6 +34,7 @@ function WidgetCursor.bind(
 	inside: (GuiObject) -> boolean
 )
 	local over, focusLost = false, false
+	local resizedAt, draggedAt = -math.huge, -math.huge
 	local drag: ("inside" | "ambiguous")? = nil
 	local field: TextBox? = nil
 	local fields: { [TextBox]: boolean } = setmetatable({}, { __mode = "k" }) :: any
@@ -63,6 +65,12 @@ function WidgetCursor.bind(
 
 	local function point()
 		if scope.destroyed or not root.Visible or not widget.Enabled or not inside(root) then
+			leave()
+			return
+		end
+
+		-- Studio shows its own arrows while the edge of the window moves.
+		if os.clock() - draggedAt < resizePause then
 			leave()
 			return
 		end
@@ -157,6 +165,18 @@ function WidgetCursor.bind(
 	scope:track(root.MouseEnter:Connect(point))
 	scope:track(root.MouseMoved:Connect(point))
 	scope:track(root.MouseLeave:Connect(leave))
+
+	scope:track(root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		local now = os.clock()
+
+		-- One change is a new layout. Several in a row are a window edge being dragged.
+		if now - resizedAt < resizePause then
+			draggedAt = now
+		end
+
+		resizedAt = now
+	end))
+
 	scope:track(widget.WindowFocusReleased:Connect(lost))
 
 	scope:track(widget.WindowFocused:Connect(function()

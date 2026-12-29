@@ -114,6 +114,8 @@ function Interface.create(images: Context.Context)
 			return {
 				entries = images.entries,
 				selected = images.selected,
+				selection = images.selectedEntries(),
+				waiting = #images.waitingEntries(),
 				bytes = images.bytes,
 				busy = images.busy,
 				status = images.status,

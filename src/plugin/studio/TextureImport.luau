@@ -22,6 +22,8 @@ export type Entry = Context.Entry
 
 export type UploadDestination = Context.UploadDestination
 
+export type SelectMode = Context.SelectMode
+
 function Import.content(entry: Entry): Content
 	local source = Helpers.texture(entry)
 	return if type(source) == "string" then Content.fromUri(source) else source

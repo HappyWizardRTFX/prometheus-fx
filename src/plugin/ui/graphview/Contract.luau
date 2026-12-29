@@ -49,6 +49,9 @@ export type Graph = {
 	minor: { Frame },
 	guide: { Frame },
 	gridDirty: boolean,
+	gridRoot: Vector2?,
+	gridPlot: Vector2?,
+	drawing: boolean,
 	classicGrid: any,
 	classicGridUnavailable: boolean,
 	handles: { Frame },
@@ -158,6 +161,8 @@ export type Graph = {
 	refitEdges: (self: Graph) -> boolean,
 	prepare: (self: Graph, count: number) -> (),
 	grid: (self: Graph) -> (),
+	sizeChanged: (self: Graph) -> boolean,
+	shown: (self: Graph) -> boolean,
 	render: (self: Graph) -> (),
 	cancelGeometry: (self: Graph) -> (),
 	indicateLimit: (

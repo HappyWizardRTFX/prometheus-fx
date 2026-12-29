@@ -31,6 +31,10 @@ export type UploadDestination = (number, Flipbook.Patch?, () -> boolean) -> (boo
 
 export type Removed = { entry: Entry, index: number, diskIndex: number?, selected: boolean }
 
+-- How a click on a card changes the selection: only this card, every card up to it, or
+-- this card added to or taken out of the others.
+export type SelectMode = "Only" | "Range" | "Toggle"
+
 export type SkippedFile = { name: string, reason: string }
 
 -- What Import.new received.
@@ -49,7 +53,11 @@ export type Context = Ports & {
 	entries: { Entry },
 	removed: { Removed },
 	pending: { [any]: boolean },
+	-- The last selected image. The page shows it, and Upload puts it on the emitter.
 	selected: string?,
+	-- Every selected image, and the card a Shift selection starts from.
+	selection: { [string]: boolean },
+	anchor: string?,
 	target: Instance?,
 	bytes: number,
 	removedBytes: number,
@@ -94,7 +102,9 @@ export type Context = Ports & {
 
 	-- Chooses an image and changes its flipbook settings.
 	restore: () -> (),
-	selectEntry: (id: string) -> boolean,
+	selectEntry: (id: string, mode: SelectMode?) -> boolean,
+	selectedEntries: () -> { Entry },
+	waitingEntries: () -> { Entry },
 	canReplayFlipbook: (entry: Entry, expected: Flipbook.Patch?) -> boolean,
 	replaceFlipbook: (entry: Entry, expected: Flipbook.Patch?, patch: Flipbook.Patch?) -> boolean,
 	editFlipbook: (change: Flipbook.Patch) -> (boolean, string?),
@@ -107,7 +117,7 @@ export type Context = Ports & {
 	-- Shows an image on the emitter without changing the emitter.
 	tryOn: () -> boolean,
 
-	-- Uploads an image to Roblox.
+	-- Uploads the selected images to Roblox.
 	upload: () -> boolean,
 }
 

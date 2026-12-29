@@ -1,6 +1,6 @@
 # Prometheus FX (PFX)
 
-> Free, open-source particle & VFX curve, emitter timeline, color gradient, texture inspector, and multi-emitter group editor plugin for Roblox Studio (Luau, zero external dependencies). Current release: **v1.2.0** (`BuildId cfcd902fc26e`, Runtime **`v33`**, Public API **`v4`**).
+> Free, open-source particle & VFX curve, emitter timeline, color gradient, texture inspector, and multi-emitter group editor plugin for Roblox Studio (Luau, zero external dependencies). Current release: **v1.2.0** (`BuildId 898c0daa1426`, Runtime **`v33`**, Public API **`v4`**).
 
 ## Primary Documentation
 - [README.md](README.md): Human overview, What's New in v1.2.0, 1-file installation (`PrometheusFX.rbxm`), real Roblox Studio screenshots, Quick Start, keyboard/mouse reference, and in-game `PFX` runtime v4 API examples.

@@ -192,18 +192,25 @@ end
 function Building.connect(self: Contract.Graph)
 	local root, canvas, plot = self.root, self.canvas, self.plot
 	local input, scope = self.input, self.scope
-	scope:track(root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		self.gridDirty = true
+
+	-- One step of a window edge reports the size of both frames. Drawing for each report
+	-- repeats the whole graph, and a hidden graph is drawn when its page opens.
+	local function resized()
+		if self.drawing or not self:shown() or not self:sizeChanged() then
+			return
+		end
+
 		self:render()
-	end))
+	end
+
+	scope:track(root:GetPropertyChangedSignal("AbsoluteSize"):Connect(resized))
 
 	scope:track(plot:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		if self.captureSize and self.captureSize ~= PanelScale.logicalSize(plot) then
 			self.input:finish(true)
 		end
 
-		self.gridDirty = true
-		self:render()
+		resized()
 	end))
 
 	scope:track(canvas.InputChanged:Connect(function(event)

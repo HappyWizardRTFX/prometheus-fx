@@ -191,6 +191,8 @@ function Strip.new(
 	local render: (Session.Session?, Styles.Style, Instance?, Timeline?, { Types.ColorPoint }?) -> ()
 	local current: Session.Session? = nil
 	local currentTimeline: Timeline? = nil
+	local followedPlot: Frame? = nil
+	local followPlot: (Frame) -> ()
 	local currentSwatch: { Types.ColorPoint }? = nil
 	local lastSwatch: { Types.ColorPoint }? = nil
 	local lastAxisLeft, lastAxisWidth = -1, -1
@@ -356,6 +358,11 @@ function Strip.new(
 
 		watch()
 		watchAppearance()
+
+		if timeline then
+			followPlot(timeline.plot)
+		end
+
 		local source = if s and not s.deleted and not s.closed then s:view().source else nil
 		local native = if s and s.readonly then s.expected.native else nil
 		local width, property = PanelScale.logicalSize(root).X, if s then s.definition.property else ""
@@ -532,9 +539,32 @@ function Strip.new(
 		end
 	end
 
-	scope:track(root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		render(current, currentStyle, target, currentTimeline, currentSwatch)
-	end))
+	-- The strip follows both its own size and the plot above it. The plot is placed later in
+	-- the same frame, so one deferred drawing uses the final place of both.
+	local queued = false
+	local function follow()
+		if queued then
+			return
+		end
+
+		queued = true
+		task.defer(function()
+			queued = false
+
+			if not scope.destroyed then
+				render(current, currentStyle, target, currentTimeline, currentSwatch)
+			end
+		end)
+	end
+
+	followPlot = function(plot: Frame)
+		if plot ~= followedPlot then
+			followedPlot = plot
+			scope:track(plot:GetPropertyChangedSignal("AbsoluteSize"):Connect(follow))
+		end
+	end
+
+	scope:track(root:GetPropertyChangedSignal("AbsoluteSize"):Connect(follow))
 
 	return {
 		root = root,

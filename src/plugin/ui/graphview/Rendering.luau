@@ -59,6 +59,10 @@ local function placeCanvas(self: Contract.Graph)
 	local left = self.canvas.Position.X.Offset
 	local canvasHeight = math.max(0, math.floor(rootSize.Y - Helpers.canvasTop - canvasBottom + 0.0001))
 
+	if rootSize ~= self.gridRoot then
+		self.gridDirty = true
+	end
+
 	if self.gridDirty and not self.input.active then
 		local bottom, top = self.bounds.bottom, self.bounds.top
 		local pixels = math.max(1, canvasHeight - 2 * Helpers.plotInset)
@@ -708,7 +712,22 @@ local function drawHandles(self: Contract.Graph, view: View)
 	end
 end
 
-function Rendering.render(self: Contract.Graph)
+-- Whether the graph and every frame around it are switched on.
+function Rendering.shown(self: Contract.Graph): boolean
+	local node: Instance? = self.root
+
+	while node and node:IsA("GuiObject") do
+		if not node.Visible then
+			return false
+		end
+
+		node = node.Parent
+	end
+
+	return true
+end
+
+local function draw(self: Contract.Graph)
 	Helpers.promotePendingBounds(self)
 	placeCanvas(self)
 	self:grid()
@@ -728,6 +747,22 @@ function Rendering.render(self: Contract.Graph)
 	showGuide(self, view, guideCount)
 	readHandles(self, view)
 	drawHandles(self, view)
+end
+
+function Rendering.render(self: Contract.Graph)
+	-- Reading a size can report the new size at once, in the middle of this drawing.
+	-- The drawing already uses that size.
+	local outer = self.drawing
+	self.drawing = true
+	local ok, problem = xpcall(function(): string?
+		draw(self)
+		return nil
+	end, debug.traceback)
+	self.drawing = outer
+
+	if not ok then
+		error(problem, 0)
+	end
 end
 
 function Rendering.cancelGeometry(self: Contract.Graph)

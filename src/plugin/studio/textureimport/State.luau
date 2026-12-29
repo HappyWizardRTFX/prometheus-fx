@@ -16,6 +16,8 @@ function State.create(images: Context.Context)
 	images.removed = {}
 	images.pending = {}
 	images.selected = nil
+	images.selection = {}
+	images.anchor = nil
 	images.target = nil
 	images.bytes, images.removedBytes, images.generation = 0, 0, 0
 	images.active, images.closed, images.busy = false, false, false

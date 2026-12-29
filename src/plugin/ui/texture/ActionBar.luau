@@ -117,6 +117,13 @@ function ActionBar.create(editor: Context.Context)
 		},
 	}
 
+	-- With several images selected the button says how many will go.
+	editor.setUploadCount = function(count: number)
+		local text = if count > 1 then "Upload " .. count else "Upload"
+		local width = actionWidth(text)
+		labels[upload] = { full = text, wide = width, short = text, narrow = width }
+	end
+
 	-- Right-anchored, so a resize never needs a render. Narrow bars use short
 	-- labels, then drop Remove (RMB on the gallery tile still removes).
 	local function layoutBar()
@@ -214,14 +221,15 @@ function ActionBar.connectUse(editor: Context.Context)
 		hint(editor.tryOn, "Try this image on the selected emitters. You can keep editing them in any tab.")
 		hint(
 			editor.upload,
-			"Upload explicitly from a locally loaded plugin when supported. Otherwise use Asset Manager."
+			"Upload the selected images to Roblox. The last one you selected goes on the emitter."
 		)
 
 		hint(remove, "Remove the selected From Disk image. Ctrl+Z restores it.")
 		hint(use, "Put the uploaded image on the emitter (one Ctrl+Z).")
 		hint(
 			editor.diskCaption,
-			"The saved gallery holds up to 2 MiB of encoded image data across Studio restarts."
+			"Shift+click selects several images, Ctrl+click adds or removes one. "
+				.. "The saved gallery holds up to 2 MiB of encoded image data across Studio restarts."
 		)
 		hint(editor.restore, "Stop trying on. The emitter shows its own texture again.")
 	end

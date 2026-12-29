@@ -2,7 +2,7 @@
 -- GENERATED from the approved help snapshot by scripts/ui-help-build.ps1. Do not edit.
 local data: any = {
 	["revision"] = "ui-clarity-r5",
-	["sourceHash"] = "bc7cad5e166700ac11ac233fd21882daf92fc91e410a8e6f6a22ac639ecb6bc6",
+	["sourceHash"] = "18ddbad1c1315dcdb44c1c664780f80b9dc698abde6f326f82a6e63eefe3f77a",
 	["Style"] = {
 		["bodySize"] = 7.2,
 		["titleSize"] = 8.5,
@@ -142,7 +142,7 @@ local data: any = {
 			["status"] = "active",
 			["title"] = "Select or unselect one key",
 			["where"] = "Graph → hold the key and click a key",
-			["tip"] = "**Hold {key}** and click a key to flip it: selected becomes unselected, unselected becomes selected. Other keys stay as they are.\n\nNote: **dragging** with {key} snaps instead - see row **3 · Snap to the grid while held**.",
+			["tip"] = "**Hold {key}** and click a key to flip it: selected becomes unselected, unselected becomes selected. Other keys stay as they are.\n\nNote: **dragging** with {key} snaps instead, see **Snap to the grid while held**.",
 			["binding"] = "Ctrl",
 		},
 		["selectBox"] = {
@@ -262,7 +262,7 @@ local data: any = {
 			["status"] = "active",
 			["title"] = "Reorder presets",
 			["where"] = "Preset bar → a preset",
-			["tip"] = "Hold the **middle mouse button** on a preset and drag it left or right to change the order of the bar.",
+			["tip"] = "Use **{key}** on a preset to move it left or right and change the order of the bar.",
 			["binding"] = "",
 		},
 		["removePreset"] = {
@@ -442,7 +442,7 @@ local data: any = {
 			["status"] = "active",
 			["title"] = "Reorder gradient categories",
 			["where"] = "Color tab → category tabs",
-			["tip"] = "Hold the **middle mouse button** on a category tab and drag it left or right to change the order of the categories.",
+			["tip"] = "Use **{key}** on a category tab to move it left or right and change the order of the categories.",
 			["binding"] = "",
 		},
 		["chooseHue"] = {
@@ -552,7 +552,7 @@ local data: any = {
 			["status"] = "active",
 			["title"] = "Use a gallery texture",
 			["where"] = "Texture page → gallery",
-			["tip"] = "**Click** a tile in the texture gallery to give the emitter that texture.",
+			["tip"] = "**Click** a tile in the texture gallery to look at it. **Upload** sends it to Roblox and puts it on the emitter. **Use on emitter** does that for an image that is already uploaded.\n\n**Shift+click** another tile to select the whole row between them, **Ctrl+click** to add or remove one. **Upload** then sends them all.",
 			["binding"] = "",
 		},
 		["galleryRemove"] = {
@@ -782,7 +782,7 @@ local data: any = {
 			["status"] = "active",
 			["title"] = "Select every emitter in the place",
 			["where"] = "Left column → Select while holding the key",
-			["tip"] = "Hold **{key}** and click **Select** to select **every ParticleEmitter in the place** in Explorer.\n\nOver 2 000 emitters: you are asked first, because Studio can pause for a few seconds.",
+			["tip"] = "Use **{key}** on **Select** to select **every ParticleEmitter in the place** in Explorer.\n\nOver 2 000 emitters: you are asked first, because Studio can pause for a few seconds.",
 			["binding"] = "Shift",
 		},
 		["quickAdd"] = {
@@ -802,7 +802,7 @@ local data: any = {
 			["status"] = "active",
 			["title"] = "Move a rail icon or Quick Favorites row",
 			["where"] = "Left column · Quick Favorites",
-			["tip"] = "Hold **{key}** and drag a rail icon to move it. Drag a column icon to the right to hide it. Drag a Quick Favorites row with the left mouse button to move it. **Ctrl+Z** undoes the move.",
+			["tip"] = "Use **{key}** on a rail icon to move it. Drag a column icon to the right to hide it. Drag a Quick Favorites row with the left mouse button to move it. **Ctrl+Z** undoes the move.",
 			["binding"] = "Ctrl",
 		},
 		["pathsSettings"] = {

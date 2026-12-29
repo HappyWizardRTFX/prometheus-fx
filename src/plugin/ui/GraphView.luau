@@ -58,6 +58,9 @@ function Graph.new(
 		minor = {},
 		guide = {},
 		gridDirty = true,
+		gridRoot = nil,
+		gridPlot = nil,
+		drawing = false,
 		classicGrid = nil,
 		classicGridUnavailable = false,
 		handles = {},
@@ -148,8 +151,10 @@ Graph.rangeFeedback = Limits.rangeFeedback
 -- Draws the grid and prepares the points.
 Graph.prepare = Grid.prepare
 Graph.grid = Grid.grid
+Graph.sizeChanged = Grid.sizeChanged
 
 -- Draws the curve, its points and its handles.
+Graph.shown = Rendering.shown
 Graph.render = Rendering.render
 Graph.cancelGeometry = Rendering.cancelGeometry
 

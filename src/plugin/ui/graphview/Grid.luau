@@ -53,13 +53,23 @@ function Grid.prepare(self: Contract.Graph, count: number)
 	self.prepared = count
 end
 
+-- Whether the grid on the screen was drawn for another size.
+function Grid.sizeChanged(self: Contract.Graph): boolean
+	return self.gridRoot ~= PanelScale.logicalSize(self.root)
+		or self.gridPlot ~= PanelScale.logicalSize(self.plot)
+end
+
 function Grid.grid(self: Contract.Graph)
-	if not self.gridDirty then
+	if not self.gridDirty and not self:sizeChanged() then
 		return
 	end
 
 	self.gridDirty = false
-	local b, size, style = self.bounds, PanelScale.logicalSize(self.plot), self.style
+	self.gridRoot, self.gridPlot = PanelScale.logicalSize(self.root), PanelScale.logicalSize(self.plot)
+	local b, size, style = self.bounds, self.gridPlot :: Vector2, self.style
+
+	-- Read once: a size read between two drawn labels makes Studio lay out the panel again.
+	local rootWidth = (self.gridRoot :: Vector2).X
 	if style.classic and not self.classicGrid and not self.classicGridUnavailable then
 		self.classicGrid = ClassicGrid.new()
 		self.classicGridUnavailable = self.classicGrid == nil
@@ -162,7 +172,6 @@ function Grid.grid(self: Contract.Graph)
 				local offset = start - (start + endInset) * fraction
 				item.label.Position = UDim2.new(fraction, offset, 0, 3)
 
-				local rootWidth = PanelScale.logicalSize(self.root).X
 				local center = fraction * rootWidth + offset
 
 				-- Tighten only the transparent box; centered glyphs keep the same position.

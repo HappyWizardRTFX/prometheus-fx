@@ -116,7 +116,8 @@ export type Context = Ports & {
 		button: TextButton,
 		run: () -> boolean?,
 		right: (() -> boolean?)?,
-		ownerScope: Scope.Scope?
+		ownerScope: Scope.Scope?,
+		pressed: ((InputObject) -> ())?
 	) -> (),
 	diskCaption: TextButton,
 
@@ -129,6 +130,7 @@ export type Context = Ports & {
 	restore: TextButton,
 	remove: TextButton,
 	layoutBar: () -> (),
+	setUploadCount: (count: number) -> (),
 
 	-- Cards of the images opened from this computer.
 	open: TextButton,

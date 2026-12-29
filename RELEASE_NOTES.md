@@ -1,6 +1,6 @@
 # Prometheus FX 1.2.0 — Release Notes
 
-- **BuildId:** `cfcd902fc26e`
+- **BuildId:** `898c0daa1426`
 - **Bundled Game Runtime:** `PFX` v33 (Public API v4)
 - **License:** MIT (Free & Open Source)
 
@@ -8,7 +8,7 @@
 
 | File | Purpose | SHA-256 |
 | --- | --- | --- |
-| `PrometheusFX.rbxm` / `PrometheusFX-1.2.0.rbxm` | **Main Roblox Studio plugin (1-file drop-in install)** — includes the full editor and bundled `PFX` runtime v33 | `404516f31350d6fdc056d45ced666ad13a037e5347e626213f5c459391ddda21` |
+| `PrometheusFX.rbxm` / `PrometheusFX-1.2.0.rbxm` | **Main Roblox Studio plugin (1-file drop-in install)** — includes the full editor and bundled `PFX` runtime v33 | `0cc16e849662a9dee2b967aaf2591ac4ecb609f8b901793e3a08112c4da570f1` |
 | `PFX-Runtime-v33.rbxm` | *(Optional)* Standalone `PFX` runtime module for manual project installation (already bundled inside `PrometheusFX.rbxm`) | `b6b4dedbbc167a694b5f409eca4d6a329a9fd39bfe50ac260cac2408e76d3d83` |
 | `SHA256SUMS.txt` | Checksums for release verification | — |
 
@@ -34,11 +34,15 @@
 - Saved gradients that arrive a moment later never interrupt a drag, a tab name you are typing or an **Undo** message.
 
 ### Texture
+- **Several images, one Upload.** `Shift+click` selects a row of From Disk images, `Ctrl+click` adds or removes one, and **Upload 4** sends them all. The last selected image goes on the emitter. Images that are already on Roblox are not sent again. If one fails, the others still go and the message names it.
 - Files that cannot be opened are named together with the reason: wrong type, empty, too large, or no room left (16 files or 64 MiB).
 - The first upload explains which Studio permission is needed instead of reporting a failure.
 - Selecting a texture no longer rebuilds the whole gallery.
 
 ### Panel
+- Resizing the panel does less work: one step drew the graph up to three times, also while another page was open, and went through every icon. The particle life strip no longer follows one frame late.
+- "Select an emitter" no longer trembles while you drag the panel border. It waits and then moves to the middle.
+- The hints for moving curve presets and color categories name the right action: hold `Ctrl` and drag with the left button.
 - The size of the numbers below the graph applies to the open panel at once.
 - The mouse cursor belongs to the panel over its whole area and returns after Studio replaced it.
 - Turning off the automatic game script right after the panel opens is respected.

@@ -103,14 +103,21 @@ function Lifecycle.connectFrame(app: Context.Context)
 	local frameMetrics = app.frameMetrics
 	local controller = app.controller
 
+	local iconScale: number? = nil
 	app.panelScale.onChange(function()
 		if app.cleaned then
 			return
 		end
 
-		Icons.refresh(app.panelRoot)
+		-- Icons have a picture for every scale, not for every window size.
+		local scale = app.panelScale.applied()
+		if scale ~= iconScale then
+			iconScale = scale
+			Icons.refresh(app.panelRoot)
+			graph.gridDirty = true
+		end
+
 		app.panelUi.requestSmall()
-		graph.gridDirty = true
 		app.renderPending = true
 	end)
 

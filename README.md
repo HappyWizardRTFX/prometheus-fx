@@ -25,6 +25,9 @@
 
 ## What's New in v1.2.0
 
+- **Upload several images at once:** open images from your computer, select a row with `Shift+click` (or one by one with `Ctrl+click`) and press **Upload** once. The last selected image goes on the emitter.
+- **Less work while you resize the panel:** the graph is drawn at most once or twice for each step instead of up to three times, and not at all while another page is open.
+- **Steady empty page:** "Select an emitter" stays still while you drag the panel border and moves to the middle when you stop.
 - **Solo you can trust:** the eyes and the Solo button always show what really plays, Solo works again right after you release an emitter, and a Loop keeps every emitter when you turn Solo on and off.
 - **Group Loop stays together:** editing one emitter no longer restarts the others, and emitters of different length no longer drift apart.
 - **Vanish edits apply at once:** move **Vanish** to an earlier moment while the effect plays and the particles clear, in the preview and in the game (bundled Runtime `v33`).
@@ -120,7 +123,7 @@ handle.stop("Complete")
 
 ## Default Keyboard & Mouse Controls
 
-Every shortcut and mouse gesture can be customized in **Settings → Keys** and **Settings → Mouse**.
+The most used ones are below. You can change most of them in **Settings → Keys** and **Settings → Mouse**.
 
 | Action | Default Binding |
 | --- | --- |
@@ -133,7 +136,9 @@ Every shortcut and mouse gesture can be customized in **Settings → Keys** and 
 | Add key on curve / Delete selected keys | `Ctrl+LMB` (or double-click) / `Ctrl+RMB` |
 | Axis lock / Match neighbor height / Temporary Snap | Hold `Shift` / `Alt` / `Ctrl` while dragging |
 | Value Ladder (precision scrub) | Hold `MMB` on any numeric field |
+| Small / big steps on a number | `Ctrl` + scroll / `Shift` + scroll |
 | Reset numeric field to default | `RMB` on field name |
+| Select a row of From Disk images / add one | `Shift+LMB` / `Ctrl+LMB` |
 | New effect Ring / List menu | `LMB` / Hold `RMB` on **New** (configurable) |
 
 ---

@@ -2,6 +2,7 @@
 local Gui = require(script.Parent.Gui)
 local Icons = require(script.Parent.Icons)
 local PanelScale = require(script.Parent.PanelScale)
+local SteadyCenter = require(script.Parent.SteadyCenter)
 local Tokens = require(script.Parent.DesignTokens)
 
 local Empty = {}
@@ -72,8 +73,6 @@ function Empty.new(parent: GuiObject, options: Options?)
 
 	local group = Gui.frame(root, {
 		Name = "Message",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.47),
 		Size = UDim2.fromOffset(136, 72),
 		BackgroundTransparency = 1,
 		ZIndex = 13,
@@ -105,17 +104,21 @@ function Empty.new(parent: GuiObject, options: Options?)
 	Gui.corner(label, 13)
 	Gui.stroke(label, Gui.tint("border", Gui.colors.border), 1)
 
+	local compact = false
 	local function fitHeight()
 		local h = PanelScale.logicalSize(root).Y
-		local compact = h > 0 and h < 84
+		compact = h > 0 and h < 84
 		tile.Visible = not compact
-		group.Position = UDim2.fromScale(0.5, if compact then 0.5 else 0.47)
 		group.Size = UDim2.fromOffset(136, if compact then 26 else 72)
 		label.Position = UDim2.fromOffset(0, if compact then 0 else 46)
 	end
 
 	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitHeight)
 	fitHeight()
+	SteadyCenter.attach(root, group, function()
+		return if compact then 0.5 else 0.47
+	end)
+
 	return root, label
 end
 

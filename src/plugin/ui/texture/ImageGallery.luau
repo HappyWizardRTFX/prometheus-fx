@@ -7,6 +7,8 @@ local Context = require(script.Parent.Context)
 
 local ImageGallery = {}
 
+type Outline = "Plain" | "Selected" | "Last"
+
 -- Creates the gallery and the function that fills it.
 function ImageGallery.create(editor: Context.Context)
 	local root = editor.root
@@ -35,15 +37,20 @@ function ImageGallery.create(editor: Context.Context)
 	editor.galleryScope = Scope.new()
 	local gallerySignature = ""
 	local galleryOutlines: { [string]: UIStroke } = {}
-	local outlinedEntry: string? = nil
+	local outlined: { [string]: Outline } = {}
 
-	local function paintOutline(entry: Import.Entry, selected: boolean)
+	local function paintOutline(entry: Import.Entry, look: Outline)
 		local outline = galleryOutlines[entry.id]
-		if not outline then
+		if not outline or outlined[entry.id] == look then
 			return
 		end
 
-		outline.Thickness = if selected then 2 else 1
+		outlined[entry.id] = look
+		local selected = look ~= "Plain"
+
+		-- The last selected image is the one on the page and on the emitter.
+		outline.Thickness = if look == "Last" then 2 elseif selected then 1.5 else 1
+		outline.Transparency = if look == "Selected" then 0.3 else 0
 		Gui.paint(
 			outline,
 			"Color",
@@ -51,6 +58,45 @@ function ImageGallery.create(editor: Context.Context)
 				then Gui.tint("border", Gui.colors.border)
 				elseif entry.assetId then Gui.tint("accent", Gui.colors.accent, nil, true)
 				else Gui.colors.curve
+		)
+	end
+
+	local function paintSelection(state: any)
+		local selected: { [string]: boolean } = {}
+
+		for _, entry in state.selection do
+			selected[entry.id] = true
+		end
+
+		for _, entry in state.entries do
+			paintOutline(
+				entry,
+				if entry.id == state.selected
+					then "Last"
+					elseif selected[entry.id] then "Selected"
+					else "Plain"
+			)
+		end
+	end
+
+	-- Shift selects a row of cards, Ctrl adds or takes out one. The keys are read when the
+	-- button goes down, like every other gesture.
+	local function connectCard(button: TextButton, id: string)
+		local mode: Import.SelectMode = "Only"
+
+		editor.action(
+			button,
+			function()
+				return imports.select(id, mode)
+			end,
+			function()
+				return editor.removeGalleryEntry(id)
+			end,
+			editor.galleryScope,
+			function(event)
+				local gesture = editor.input:snapshot(event, nil, button)
+				mode = if gesture.shift then "Range" elseif gesture.ctrl then "Toggle" else "Only"
+			end
 		)
 	end
 
@@ -66,21 +112,13 @@ function ImageGallery.create(editor: Context.Context)
 
 		local signature = table.concat(parts, ":")
 		if signature == gallerySignature then
-			if state.selected ~= outlinedEntry then
-				for _, entry in state.entries do
-					if entry.id == outlinedEntry or entry.id == state.selected then
-						paintOutline(entry, entry.id == state.selected)
-					end
-				end
-
-				outlinedEntry = state.selected
-			end
-
+			paintSelection(state)
 			return
 		end
 
-		gallerySignature, outlinedEntry = signature, state.selected
+		gallerySignature = signature
 		table.clear(galleryOutlines)
+		table.clear(outlined)
 		editor.galleryScope:destroy()
 		editor.galleryScope = Scope.new()
 
@@ -117,7 +155,6 @@ function ImageGallery.create(editor: Context.Context)
 
 			Gui.corner(button, 7)
 			galleryOutlines[entry.id] = Gui.stroke(button, Gui.tint("border", Gui.colors.border))
-			paintOutline(entry, state.selected == entry.id)
 
 			if entry.assetId then
 				local tag = Gui.label(button, {
@@ -137,13 +174,10 @@ function ImageGallery.create(editor: Context.Context)
 				Gui.corner(tag, 6)
 			end
 
-			editor.action(button, function()
-				return imports.select(entry.id)
-			end, function()
-				return editor.removeGalleryEntry(entry.id)
-			end, editor.galleryScope)
+			connectCard(button, entry.id)
 		end
 
+		paintSelection(state)
 		gallery.CanvasSize = UDim2.fromOffset(#state.entries * 66, 0)
 	end
 	editor.rebuildGallery = rebuildGallery
